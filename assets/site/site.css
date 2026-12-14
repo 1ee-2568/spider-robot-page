@@ -185,3 +185,7 @@ button.loop-pause.code-pause { position: absolute; z-index: 3; bottom: var(--s-5
 /* ------------------------------------------------------------ browser surfaces in the page's own colours (impeccable craft floor) */
 ::selection { background: color-mix(in oklab, var(--p-accent) 70%, transparent); color: #fff; }
 html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); caret-color: var(--p-accent); }
+/* ------------------------------------------------------------ parts: cut-out parts on a dark stage (no box behind them) */
+#parts .mo-pc__visuals.frame { border: 0; background: radial-gradient(60% 55% at 50% 55%, #2a2c30, transparent 72%); }
+#parts .mo-pc__visual { background: none; }
+#parts .mo-pc__visual > img { object-fit: contain; filter: drop-shadow(0 24px 32px rgb(0 0 0 / .55)); }
