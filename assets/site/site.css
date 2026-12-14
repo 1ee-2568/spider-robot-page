@@ -189,18 +189,14 @@ button.loop-pause.code-pause { position: absolute; z-index: 3; bottom: var(--s-5
 html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); caret-color: var(--p-accent); }
 /* ------------------------------------------------------------ parts: cut-out parts on a dark stage (no box behind them) */
 #parts .mo-pc__visuals.frame { border: 0; background: radial-gradient(60% 55% at 50% 55%, #2a2c30, transparent 72%); }
-#parts .mo-pc__visual { background: none; }
+/* a soft light behind each part lifts it off the page (a background, so the chapters' own positioning is untouched) */
+#parts .mo-pc__visual { background: radial-gradient(closest-side, rgb(255 255 255 / .06), rgb(255 106 61 / .03) 55%, transparent) no-repeat center / 80% 84%; }
 #parts .mo-pc__visual > img { object-fit: contain; filter: drop-shadow(0 24px 32px rgb(0 0 0 / .55)); }
 /* the two boards are bright product shots: dimmed toward the dark page so they sit in it */
 #parts .mo-pc__visual > img:is([data-subject="ESP32-S3 DevKit"], [data-subject="PCA9685 board"]) {
   filter: brightness(.86) saturate(.88) drop-shadow(0 24px 32px rgb(0 0 0 / .55));
 }
-/* a soft light behind each part lifts it off the page without making the photo itself brighter */
-#parts .mo-pc__visual { position: relative; }
-#parts .mo-pc__visual::before {
-  content: ""; position: absolute; inset: 8% 10%; z-index: -1; pointer-events: none;
-  background: radial-gradient(closest-side, rgb(255 255 255 / .07), rgb(255 106 61 / .035) 55%, transparent);
-}
+
 /* ------------------------------------------------------------ the footer's copper glow (the owner's reference:
    warm sand #EDD4BA into copper #B5633A and #472B24), rising from the bottom-left corner behind the links and the
    legal row. Its dark part is the page's own ground (#18191b), so the glow grows out of the page with no seam;
