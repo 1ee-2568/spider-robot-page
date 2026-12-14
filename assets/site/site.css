@@ -118,7 +118,9 @@ button.loop-pause.code-pause { position: absolute; z-index: 3; bottom: var(--s-5
   /* the diagram's ground in the page's own dark tones (the kit's lit grounds are for light pages) */
   --ground-bg: var(--p-surface); --ground-surface: #2c2f33; --ground-ink: var(--p-ink); --ground-muted: var(--p-muted); --ground-accent: #ff4a1f;
 }
-.wiring__panel > .dg { grid-area: 1 / 1; }
+/* one track that never grows past the column: the diagram's own min-content must not widen the page on a narrow phone */
+.wiring__panel { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; }
+.wiring__panel > .dg { grid-area: 1 / 1; min-width: 0; }
 :root[data-lang="zh"] .wiring__panel > [data-lang-only="en"],
 :root[data-lang="en"] .wiring__panel > [data-lang-only="zh"] { visibility: hidden; }
 @media (max-width: 1023px) {
@@ -130,7 +132,7 @@ button.loop-pause.code-pause { position: absolute; z-index: 3; bottom: var(--s-5
 .wiring__panel--phone { display: none; }
 @media (max-width: 639px) {
   .wiring__panel:not(.wiring__panel--phone) { display: none; }
-  .wiring__panel--phone { display: grid; grid-column: 1 / -1; min-height: 0; aspect-ratio: 1 / 1; margin-top: var(--s-5); }
+  .wiring__panel--phone { --p-h: 0px; display: grid; grid-column: 1 / -1; min-height: 0; height: auto; aspect-ratio: 4 / 5; margin-top: var(--s-5); }
   .wiring__panel--phone > .dg { height: 100%; }
   #wiring { --hm: 2; }
 }
