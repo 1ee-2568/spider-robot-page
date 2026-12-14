@@ -152,7 +152,6 @@
           <button type="button" class="chip" data-show="s_hold" aria-pressed="false" data-i18n="pHold">舵機固定座</button>
         </div>
         <div class="viewer__tools">
-          <button type="button" class="chip chip--tool" data-walk aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg><span data-i18n="walk">踏步</span></button>
           <button type="button" class="chip chip--tool" data-reset><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="reset">重設視角</span></button>
         </div>
         <p class="viewer__status" role="status" aria-live="polite" data-viewer-status></p>
@@ -160,6 +159,26 @@
     </div>
   </section>
 
+  <!-- DEMO: four motions of the robot, played on loop (pure animation; demo.js draws all four in one canvas) -->
+  <section class="section" id="demo" aria-labelledby="demo-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="demo-h" data-i18n="demoH">四種動作示範。<span class="muted">開機歸位、站起坐下、原地踏步、繞方形行走。</span></h2>
+      </div>
+      <div class="demo fill" data-demo>
+        <div class="demo__grid">
+          <article class="card demo__card" data-demo-act="reboot"><h3>Reboot</h3><p data-i18n="dReboot">開機：舵機上電，四條腿依序展開</p></article>
+          <article class="card demo__card" data-demo-act="stand"><h3>Stand</h3><p data-i18n="dStand">站起再坐下，身體高度跟著變</p></article>
+          <article class="card demo__card" data-demo-act="walk"><h3>Walk</h3><p data-i18n="dWalk">對角兩腿一組的小跑步態</p></article>
+          <article class="card demo__card" data-demo-act="loop"><h3>Loop</h3><p data-i18n="dLoop">走一段、原地轉 90°，繞一圈</p></article>
+        </div>
+        <button class="loop-pause demo-pause" type="button" data-demo-pause data-code-pause hidden aria-pressed="false" aria-label="暫停動畫">
+          <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
   <!-- PARTS: the dealt moment, pinned-chapters: the four parts open one at a time while the picture at the
        right changes to each (the client's own photographs; 18650: a stand-in, see the report) -->
   <section class="section" id="parts" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="parts-h">
@@ -256,5 +275,6 @@
 <script type="module" src="assets/diagrams/mount.js"></script>
 <script type="module" src="assets/site/hero-ascii.js"></script>
 <script type="module" src="assets/site/viewer.js"></script>
+<script type="module" src="assets/site/demo.js"></script>
 </body>
 </html>

@@ -44,6 +44,11 @@
     loading: 'Loading the model',
     loaded: 'Showing: ',
     failed: 'The model did not load. Try again.',
+    demoH: 'Four motions. <span class="muted">Power-on, standing up and sitting down, walking on the spot and walking a square.</span>',
+    dReboot: 'Power comes on and the four legs unfold one after another',
+    dStand: 'Stands up tall and sits back down',
+    dWalk: 'A trot: diagonal legs step as a pair',
+    dLoop: 'Walks a side, turns 90° on the spot, goes round',
     partsH: 'The four main parts. <span class="muted">One controller, one driver board, 12 servos and the battery.</span>',
     espP: 'The main board: it works out the gait, turns joint angles into PWM pulse widths and sets them on the PCA9685 over I²C. Dual core up to 240 MHz, with Wi-Fi and Bluetooth 5 LE.',
     pcaP: 'A 16-channel, 12-bit PWM driver. Twelve of its channels drive the servos, and the ESP32-S3 needs only two I²C wires to reach it.',
@@ -76,7 +81,7 @@
     desc: 'A 3D-printed quadruped with 12 SG90 servos, a PCA9685 driver and two 18650 cells, with a 3D model you can turn and notes on every part.',
   };
   const ZH_EXTRA = { pause: '暫停動畫', play: '播放動畫', submenu: '展開材料選單', loading: '模型載入中', loaded: '正在顯示：', failed: '模型沒有載入成功，請再試一次。' };
-  const HTML_KEYS = new Set(['modelH', 'partsH', 'wiringH']);
+  const HTML_KEYS = new Set(['modelH', 'demoH', 'partsH', 'wiringH']);
 
   const html = document.documentElement;
   const ZH = { title: document.title, desc: '' };

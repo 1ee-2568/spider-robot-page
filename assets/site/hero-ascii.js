@@ -12,6 +12,20 @@
   Reduced motion: one still frame. The <img> stays as the picture without script.
 */
 const RAMP = ' .·:-=+*/e2#';
+
+// ordered dithering: the 8x8 Bayer matrix, normalised to 0..1
+const BAYER = (() => {
+  const m = [[0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26], [12, 44, 4, 36, 14, 46, 6, 38], [60, 28, 52, 20, 62, 30, 54, 22],
+    [3, 35, 11, 43, 1, 33, 9, 41], [51, 19, 59, 27, 49, 17, 57, 25], [15, 47, 7, 39, 13, 45, 5, 37], [63, 31, 55, 23, 61, 29, 53, 21]];
+  return Float32Array.from(m.flat(), v => (v + 0.5) / 64);
+})();
+// the robot's colours, each as the hue it is recognised by and the deep and lit tones it is dithered in
+const DCOL = [
+  { hue: [235, 110, 30], deep: [122, 44, 14], lit: [255, 138, 52] },    // printed orange
+  { hue: [40, 70, 200], deep: [24, 38, 112], lit: [92, 132, 255] },     // servo blue
+  { hue: [40, 150, 70], deep: [18, 74, 36], lit: [86, 214, 118] },      // green feet
+  { hue: [225, 220, 210], deep: [92, 90, 86], lit: [246, 240, 230] },   // white horns
+];
 // the flowing code behind the hero: lines in the spirit of the robot's firmware (decorative)
 const CODE = [
   '#include <Wire.h>  #include <Adafruit_PWMServoDriver.h>',
@@ -55,6 +69,8 @@ export function mountHeroAscii(host) {
   const [base, bctx] = mk(), [streak, sctx] = mk(), [glyph, gctx] = mk(), [tint, tctx] = mk(), [atlas, actx] = mk(), [grid, grctx] = mk(), [glow, glowCtx] = mk();
 
   let codeRows = [], codeLh = 18;
+  let dpx = 3, dw = 1, dh = 1, dLum = new Float32Array(1), dCls = new Uint8Array(1), dimg = null;
+  const dcan = document.createElement('canvas'), dctx = dcan.getContext('2d');
   const sp = { x: -1e4, y: -1e4, a: 0 };                         // the pointer, eased: the light trails it a little
   const spot = document.createElement('canvas'), spctx = spot.getContext('2d');
   let W = 0, H = 0, dpr = 1, cw = 12, ch = 16, cols = 0, rows = 0, lum = null, phase = null, key = '', src = '';
@@ -65,7 +81,7 @@ export function mountHeroAscii(host) {
   function cover(w, h) {
     const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
     const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-    return [(w - dw) * 0.6, (h - dh) * 0.5, dw, dh];
+    return [(w - dw) * 0.85, (h - dh) * 0.5, dw, dh];
   }
 
   function layout(force) {
@@ -87,6 +103,30 @@ export function mountHeroAscii(host) {
     bctx.globalCompositeOperation = 'multiply';
     bctx.fillStyle = 'rgb(150,150,158)'; bctx.fillRect(0, 0, PW, PH);
     bctx.globalCompositeOperation = 'source-over';
+
+    // 1b. the dither: the render sampled on a coarse pixel grid, each cell's colour class and brightness kept
+    //     once; every frame an 8x8 Bayer matrix turns brightness into a dark or a lit tone of that colour
+    dpx = W < 640 ? 3 : 3;
+    dw = Math.ceil(W / dpx); dh = Math.ceil(H / dpx);
+    dcan.width = dw; dcan.height = dh;
+    const ds = document.createElement('canvas'); ds.width = dw; ds.height = dh;
+    const dsx = ds.getContext('2d', { willReadFrequently: true });
+    const [qx, qy, qw, qh] = cover(dw, dh);
+    dsx.drawImage(img, qx, qy, qw, qh);
+    const dsrc = dsx.getImageData(0, 0, dw, dh).data;
+    dLum = new Float32Array(dw * dh); dCls = new Uint8Array(dw * dh);
+    for (let i = 0; i < dw * dh; i++) {
+      const r = dsrc[i * 4], g = dsrc[i * 4 + 1], b = dsrc[i * 4 + 2];
+      const l = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+      dLum[i] = Math.min(1, Math.pow(l, 0.7) * 1.35);
+      let best = 0, bd = Infinity;                                  // which of the robot's colours this pixel is
+      for (let k = 0; k < DCOL.length; k++) {
+        const c = DCOL[k].hue, d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2;
+        if (d < bd) { bd = d; best = k; }
+      }
+      dCls[i] = best;
+    }
+    dimg = dctx.createImageData(dw, dh);
     // 2. streak: squeezed hard sideways, then stretched back: long horizontal smears of colour
     const sq = document.createElement('canvas'), sqx = sq.getContext('2d');
     sq.width = Math.max(2, Math.round(PW / 70)); sq.height = Math.max(2, Math.round(PH / 7));
@@ -162,6 +202,34 @@ export function mountHeroAscii(host) {
     ctx.clearRect(0, 0, PW, PH);
     ctx.globalAlpha = Math.max(0, 1 - exit * 1.4);
     ctx.drawImage(base, 0, 0);
+    ctx.globalAlpha = 0.35 * Math.max(0, 1 - exit * 1.4);               // the soft copy stays as a faint glow
+    ctx.fillStyle = '#0b0b0c'; ctx.fillRect(0, 0, PW, PH);
+
+    // the dithered leg: a slow diagonal wave of light runs over it; the pointer lifts what is under it
+    {
+      const d = dimg.data, ts = t / 1000, pxs = sp.x / dpx, pys = sp.y / dpx, prr = (W < 640 ? 70 : 120) / dpx;
+      for (let y = 0, i = 0; y < dh; y++) {
+        const row = (y & 7) * 8, wy = y * 0.045;
+        for (let x = 0; x < dw; x++, i++) {
+          const o = i * 4;
+          let v = dLum[i];
+          if (v < 0.05) { d[o + 3] = 0; continue; }
+          v += 0.12 * Math.sin(x * 0.03 + wy - ts * 1.1) + 0.05 * Math.sin(x * 0.11 - y * 0.07 + ts * 2.3);
+          if (sp.a > 0.02) { const dd = Math.hypot(x - pxs, y - pys); if (dd < prr) v += 0.35 * (1 - dd / prr) * sp.a; }
+          const th = BAYER[row + (x & 7)];
+          const col = DCOL[dCls[i]];
+          // three levels: nothing, the deep tone, the lit tone
+          const c = v > 0.62 + th * 0.36 ? col.lit : v > 0.12 + th * 0.5 ? col.deep : null;
+          if (!c) { d[o + 3] = 0; continue; }
+          d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+        }
+      }
+      dctx.putImageData(dimg, 0, 0);
+      ctx.globalAlpha = 0.92 * Math.max(0, 1 - exit * 1.4) * enter;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(dcan, 0, 0, dw * dpx * dpr, dh * dpx * dpr);
+      ctx.imageSmoothingEnabled = true;
+    }
 
     // the flowing code field across the whole hero, faint, lifting away with the characters on scroll
     ctx.globalCompositeOperation = 'lighter';
@@ -218,7 +286,7 @@ export function mountHeroAscii(host) {
     // glyphs
     gctx.globalCompositeOperation = 'source-over';
     gctx.clearRect(0, 0, PW, PH);
-    const thr = 0.14 + (1 - enter) * 0.86;                           // the entrance lights the grid from the brightest cells down
+    const thr = 0.34 + (1 - enter) * 0.66;                           // the entrance lights the grid from the brightest cells down
     const px = sp.x / cw, py = sp.y / ch, pr = W < 640 ? 7 : 10, lit = sp.a > 0.02;
     const ts = t / 1000;
     for (let r = 0; r < rows; r++) {
@@ -259,7 +327,7 @@ export function mountHeroAscii(host) {
     // a glow: the glyph layer shrunk to a quarter and laid back over itself, then the crisp glyphs
     glowCtx.clearRect(0, 0, glow.width, glow.height);
     glowCtx.drawImage(glyph, 0, 0, glow.width, glow.height);
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.55;
     ctx.drawImage(glow, 0, 0, PW, PH);
     ctx.globalAlpha = 1;
     ctx.drawImage(glyph, 0, 0);
