@@ -7,6 +7,23 @@
     a fresh visit to a link with a #hash (someone shared "#wiring"): that section, as usual
 */
 (() => {
+  // the hero's down arrow glides to the 3D model and leaves the address bar clean
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('.hero-ascii__down');
+    const to = a && document.querySelector('#model');
+    if (!to) return;
+    e.preventDefault();
+    const nav = document.querySelector('header.nav');
+    const y = to.getBoundingClientRect().top + scrollY - (nav ? nav.getBoundingClientRect().height : 0) + 1;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // focus moves to the heading only once the glide has ended (moving it earlier would stop the scroll)
+    const h = to.querySelector('h2');
+    const land = () => { if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
+    if (!still && 'onscrollend' in window) addEventListener('scrollend', land, { once: true });
+    scrollTo({ top: Math.max(0, y), behavior: still ? 'auto' : 'smooth' });
+    if (still || !('onscrollend' in window)) land();
+  });
+
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
   const kind = nav ? nav.type : 'navigate';

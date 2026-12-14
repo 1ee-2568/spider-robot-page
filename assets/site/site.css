@@ -32,11 +32,6 @@
 }
 .hero-ascii__down svg { width: 16px; height: 16px; }
 @media (hover: hover) and (pointer: fine) { .hero-ascii__down:hover { border-color: var(--p-ink); translate: -50% 2px; } }
-button.loop-pause.code-pause { position: absolute; z-index: 3; bottom: var(--s-5); right: max(var(--gut, 24px), calc((100% - 1280px) / 2)); }
-.code-pause .i-play { display: none; }
-.code-pause.is-paused .i-play { display: block; }
-.code-pause.is-paused .i-pause { display: none; }
-.code-pause svg { width: 14px; height: 14px; }
 @media (max-width: 639px) {
   .hero-ascii__img { object-position: 50% 100%; }
   .hero--ascii h1 { font-size: clamp(56px, 18vw, 76px); }
@@ -45,7 +40,6 @@ button.loop-pause.code-pause { position: absolute; z-index: 3; bottom: var(--s-5
   .hero--ascii .btn-row { margin-top: var(--s-5); width: 100%; }
   .hero--ascii .btn-row > .btn--secondary { display: none; }
   .hero-ascii__down { bottom: var(--s-4); }
-  button.loop-pause.code-pause { bottom: var(--s-4); }
 }
 /* ------------------------------------------------------------ the language word in the bar */
 .lang-toggle { background: none; border: 0; padding: 0 var(--s-2); min-height: 44px; min-width: 44px; cursor: pointer; font: inherit; color: var(--ink); }
@@ -223,17 +217,26 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
 .demo__card > h3, .demo__card > p { position: relative; z-index: 2; margin: 0; }
 .demo__card > h3 { font: 500 var(--t-card)/1.2 var(--font-mono); letter-spacing: -0.01em; }
 .demo__card > p { margin-top: var(--s-1); font-size: var(--t-small); color: var(--p-muted); max-width: 30ch; }
-button.loop-pause.demo-pause { position: absolute; z-index: 3; right: var(--s-4); bottom: var(--s-4); }
-.demo-pause .i-play { display: none; }
-.demo-pause.is-paused .i-play { display: block; }
-.demo-pause.is-paused .i-pause { display: none; }
-.demo-pause svg { width: 14px; height: 14px; }
 @media (max-width: 639px) {
   .demo__grid { gap: 12px; }
   .demo__card { padding: var(--s-3); }
   .demo__card > p { display: none; }
   #demo .demo.fill { min-height: 0; }
+  /* a tap opens one demo over the whole grid (the page keeps its height); tap again or the cross to go back */
+  .demo__card { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .demo__grid.has-open > .demo__card:not(.is-open) { display: none; }
+  .demo__card.is-open { grid-column: 1 / -1; grid-row: 1 / -1; cursor: zoom-out; }
+  .demo__card.is-open > p { display: block; }
+  .demo__zoom {
+    position: absolute; z-index: 2; top: var(--s-2); right: var(--s-2); display: grid; place-items: center;
+    width: 32px; height: 32px; border-radius: 50%; color: var(--p-ink);
+    background: color-mix(in oklab, var(--p-bg) 70%, transparent); border: 1px solid var(--line);
+  }
+  .demo__zoom svg { width: 14px; height: 14px; }
+  .demo__zoom .i-close, .demo__card.is-open .demo__zoom .i-open { display: none; }
+  .demo__card.is-open .demo__zoom .i-close { display: block; }
 }
+@media (min-width: 640px) { .demo__zoom { display: none; } }
 
 /* section headings: the title with a dash, its summary on the line below */
 .section h2[data-i18n] > .muted { display: block; }

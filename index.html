@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="assets/site/site.css?v=20261214m">
+<link rel="stylesheet" href="assets/site/site.css?v=20261214n">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -126,10 +126,6 @@
       </div>
     </div></div>
     <a class="hero-ascii__down" href="#model" aria-label="往下捲動到 3D 模型" data-i18n-aria="down"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v10M3.5 8 8 12.5 12.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <button class="loop-pause code-pause" type="button" data-code-pause hidden aria-pressed="false" aria-label="暫停動畫">
-      <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
-    </button>
   </section>
 
   <!-- 3D VIEWER: the assembled robot (legs as joints) and each printed part on its own -->
@@ -172,10 +168,6 @@
           <article class="card demo__card" data-demo-act="walk"><h3>Walk</h3><p data-i18n="dWalk">行走：一次只抬一隻腳</p></article>
           <article class="card demo__card" data-demo-act="loop"><h3>Loop</h3><p data-i18n="dLoop">轉向＋行走：慢轉 45°，再直走</p></article>
         </div>
-        <button class="loop-pause demo-pause" type="button" data-demo-pause data-code-pause hidden aria-pressed="false" aria-label="暫停動畫">
-          <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
-        </button>
       </div>
     </div>
   </section>
@@ -268,14 +260,14 @@
 </footer>
 
 <!-- i18n: a classic script, so it rewrites the words before the modules below (motion.js splits the h1) -->
-<script src="assets/site/scroll-keep.js?v=20261214k"></script>
-<script src="assets/site/i18n.js?v=20261214f"></script>
+<script src="assets/site/scroll-keep.js?v=20261214o"></script>
+<script src="assets/site/i18n.js?v=20261214n"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js"></script>
 <script type="module" src="assets/site/hero-ascii.js?v=20261214f"></script>
 <script type="module" src="assets/site/viewer.js?v=20261214f"></script>
-<script type="module" src="assets/site/demo.js?v=20261214f"></script>
+<script type="module" src="assets/site/demo.js?v=20261214o"></script>
 </body>
 </html>
