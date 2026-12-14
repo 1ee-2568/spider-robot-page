@@ -172,8 +172,8 @@ button.loop-pause.code-pause { position: absolute; z-index: 3; bottom: var(--s-5
   to   { opacity: 1; transform: none; clip-path: inset(0 0 -20% 0); }
 }
 @keyframes sr-open {
-  from { clip-path: inset(9% 7% round 40px); transform: scale(.98); }
-  to   { clip-path: inset(0 round var(--r-lg)); transform: none; }
+  from { clip-path: inset(9% 7% round 40px); }
+  to   { clip-path: inset(0 round var(--r-lg)); }
 }
 @keyframes sr-wipe {
   from { clip-path: inset(0 100% 0 0 round var(--r-lg)); }

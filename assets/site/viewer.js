@@ -18,35 +18,30 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const tr = k => (window.i18n ? window.i18n.t(k) : '');
 
 async function mount() {
-  let THREE, OrbitControls, GLTFLoader, RoomEnvironment;
+  let THREE, OrbitControls, GLTFLoader, mergeGeometries;
   try {
-    [THREE, { OrbitControls }, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([
+    [THREE, { OrbitControls }, { GLTFLoader }, { mergeGeometries }] = await Promise.all([
       import('three'),
       import('three/addons/controls/OrbitControls.js'),
       import('three/addons/loaders/GLTFLoader.js'),
-      import('three/addons/environments/RoomEnvironment.js'),
+      import('three/addons/utils/BufferGeometryUtils.js'),
     ]);
   } catch (err) { console.warn('viewer: three.js did not load', err); root.classList.add('is-fallback'); return; }
 
+  /* No lighting at all: every surface is a matcap, the shading baked into one small sphere texture, so a pixel
+     costs a single texture read (no lights, no environment map, no shadow pass, no tone mapping). The contact
+     shadow under the robot is a soft dark disc. Parts that move together and share a colour are merged into one
+     mesh, so a frame is a few dozen draw calls. */
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });   // r171 needs WebGL 2; throws without it
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', stencil: false });
   } catch (err) { console.warn('viewer: WebGL 2 unavailable', err); root.classList.add('is-fallback'); return; }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 0.95;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  {
-    const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
-    scene.environment = pmrem.fromScene(room, 0.04).texture;
-    room.dispose(); pmrem.dispose();
-  }
-
   const camera = new THREE.PerspectiveCamera(32, 1, 0.005, 20);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = !motionQ.matches;
@@ -54,21 +49,72 @@ async function mount() {
   controls.enablePan = false;
   controls.maxPolarAngle = Math.PI * 0.52;
 
-  // a key light with a soft shadow on a ground that only catches the shadow
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  key.position.set(0.35, 0.6, 0.45);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -0.3, right: 0.3, top: 0.3, bottom: -0.3, near: 0.05, far: 2 });
-  key.shadow.radius = 6;
-  scene.add(key, new THREE.HemisphereLight(0xffffff, 0x30302c, 0.6));
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(0.6, 64), new THREE.ShadowMaterial({ opacity: 0.35 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
+  // the matcap: a neutral studio sphere (key light top-left, soft fill, a dark rim), multiplied by each colour
+  const matcap = (() => {
+    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1b1b1d'; g.fillRect(0, 0, S, S);
+    const body = g.createRadialGradient(S * 0.36, S * 0.32, S * 0.02, S * 0.5, S * 0.5, S * 0.5);
+    body.addColorStop(0, '#ffffff'); body.addColorStop(0.25, '#f6f4f1'); body.addColorStop(0.6, '#d2cfcb');
+    body.addColorStop(0.88, '#8a878c'); body.addColorStop(1, '#4a494f');
+    g.fillStyle = body; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); g.fill();
+    const rim = g.createRadialGradient(S * 0.66, S * 0.78, S * 0.3, S * 0.5, S * 0.5, S * 0.5);   // a cool bounce from below right
+    rim.addColorStop(0, 'rgba(150,170,210,0)'); rim.addColorStop(0.92, 'rgba(150,170,210,.22)'); rim.addColorStop(1, 'rgba(150,170,210,0)');
+    g.fillStyle = rim; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const mats = new Map();
+  const matFor = color => {
+    const k = color.getHexString();
+    if (!mats.has(k)) mats.set(k, new THREE.MeshMatcapMaterial({ color: color.clone().multiplyScalar(1.3), matcap }));
+    return mats.get(k);
+  };
+
+  // the contact shadow: one soft dark disc, sized to the model under it
+  const ground = (() => {
+    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), r = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(0.55, 'rgba(0,0,0,.25)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = r; g.fillRect(0, 0, S, S);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = -1;
+    return m;
+  })();
   scene.add(ground);
   const grid = new THREE.PolarGridHelper(0.32, 8, 4, 64, 0x55575c, 0x34363a);
   grid.material.transparent = true; grid.material.opacity = 0.55;
   scene.add(grid);
+
+  // merge the meshes that hang off one parent and share a material (they always move together)
+  function merge(rootObj) {
+    const parents = new Set();
+    rootObj.traverse(o => { if (o.isMesh && o.parent && !o.children.length) parents.add(o.parent); });
+    for (const p of parents) {
+      const groups = new Map();
+      for (const m of p.children) if (m.isMesh && !m.children.length) {
+        const k = m.material.uuid; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m);
+      }
+      for (const list of groups.values()) {
+        if (list.length < 2) continue;
+        try {
+          const geos = list.map(m => {
+            m.updateMatrix();
+            let g = m.geometry.clone();
+            for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+            if (g.index) g = g.toNonIndexed();
+            g.morphAttributes = {};
+            return g.applyMatrix4(m.matrix);
+          });
+          const merged = mergeGeometries(geos, false);
+          if (!merged) continue;
+          const one = new THREE.Mesh(merged, list[0].material);
+          one.name = list[0].name + '_merged';
+          p.add(one);
+          list.forEach(m => { p.remove(m); m.geometry.dispose(); });
+        } catch (err) { console.warn('viewer: merge skipped', err); }
+      }
+    }
+  }
 
   // ------------------------------------------------------------ loading (a failed load can be tried again)
   const loader = new GLTFLoader();
@@ -76,54 +122,52 @@ async function mount() {
   const load = url => {
     if (!cache.has(url)) {
       cache.set(url, loader.loadAsync(url).then(g => {
-        g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        g.scene.traverse(o => {
+          if (!o.isMesh) return;
+          const old = o.material;
+          o.material = matFor(old.color || new THREE.Color(0xcccccc));
+          old.dispose?.();
+        });
+        merge(g.scene);
+        // nothing in the model moves by itself except the leg joints: freeze the rest of the matrices
+        g.scene.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
         return g.scene;
       }).catch(err => { cache.delete(url); throw err; }));
     }
     return cache.get(url);
   };
 
-  // ------------------------------------------------------------ render on demand, with an adaptive resolution
-  // Shadows are drawn only when the model itself changes (a pose, a new part), never for a camera move.
-  // While the view moves the canvas renders a little coarser and sharpens once it rests; if frames still run
-  // long (slow GPUs, phones), the moving resolution steps down further.
-  renderer.shadowMap.autoUpdate = false;
-  const fullDpr = () => Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1);
-  let moveDpr = Math.min(fullDpr(), 1.25), curDpr = 0, slow = 0, rest = 0;
+  // ------------------------------------------------------------ render on demand, at one steady resolution
+  // The drawing buffer is sized once (1.5x on a desktop, 1.25x on a phone): resizing it mid-gesture reallocates
+  // the GPU buffer and stutters. Only if moving frames keep arriving late does it step down, once, for good.
+  const capDpr = () => Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1);
+  let dprScale = 1, curDpr = 0, slow = 0;
   function setDpr(d) {
     if (Math.abs(d - curDpr) < 0.01) return;
     curDpr = d;
     renderer.setPixelRatio(d);
     renderer.setSize(host.clientWidth, host.clientHeight, false);
   }
-  let dirty = true, shadows = true, raf = 0, visible = true, walking = false, walkT = 0, lastT = 0;
+  const fullDpr = () => Math.max(0.75, capDpr() * dprScale);
+  let dirty = true, raf = 0, visible = true, walking = false, walkT = 0, lastT = 0;
   function invalidate() { dirty = true; if (!raf) raf = requestAnimationFrame(loop); }
-  function reshadow() { shadows = true; invalidate(); }
+  function reshadow() { invalidate(); }
   function loop(now) {
     raf = 0;
     if (!visible || document.hidden) return;                     // resumed by the observers below
-    const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0; lastT = now;
+    const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0; lastT = now;
     let again = false;
-    if (walking) { walkT += dt; pose(walkT); dirty = true; again = true; shadows = shadows || ((walkT * 60) | 0) % 2 === 0; }
+    if (walking) { walkT += Math.min(dt, 0.05); pose(walkT); dirty = true; again = true; }
     if (controls.update()) { dirty = true; again = true; }        // damping still settling
     if (dirty) {
-      setDpr(again ? moveDpr : fullDpr());
-      if (shadows) { renderer.shadowMap.needsUpdate = true; shadows = false; }
-      const t0 = performance.now();
       renderer.render(scene, camera);
       dirty = false;
-      // a moving frame that keeps costing more than ~22 ms lowers the moving resolution one step
       if (again && dt > 0) {
-        slow = performance.now() - t0 > 14 || dt > 0.022 ? slow + 1 : Math.max(0, slow - 1);
-        if (slow > 20 && moveDpr > 0.8) { moveDpr = Math.max(0.8, moveDpr - 0.15); slow = 0; }
+        slow = dt > 0.026 ? slow + 1 : Math.max(0, slow - 2);
+        if (slow > 45 && dprScale > 0.6) { dprScale -= 0.2; slow = 0; setDpr(fullDpr()); }
       }
     }
-    if (again) { raf = requestAnimationFrame(loop); rest = 0; }
-    else {
-      lastT = 0;
-      // the first still frame after a move is drawn sharp
-      if (curDpr !== fullDpr() && rest++ === 0) { dirty = true; raf = requestAnimationFrame(loop); }
-    }
+    if (again) raf = requestAnimationFrame(loop); else lastT = 0;
   }
   controls.addEventListener('change', invalidate);
 
@@ -143,6 +187,7 @@ async function mount() {
     camera.near = fit / 100; camera.far = fit * 10; camera.updateProjectionMatrix();
     controls.update();
     ground.position.y = box.min.y;
+    ground.scale.set(Math.max(size.x, size.z) * 1.15, Math.max(size.x, size.z) * 1.15, 1);
     grid.position.y = box.min.y + 0.0004;
     reshadow();
     restPos.copy(camera.position);
