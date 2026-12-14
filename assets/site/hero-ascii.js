@@ -39,7 +39,7 @@ export function mountHeroAscii(host) {
   const [base, bctx] = mk(), [streak, sctx] = mk(), [glyph, gctx] = mk(), [tint, tctx] = mk(), [atlas, actx] = mk(), [grid, grctx] = mk(), [glow, glowCtx] = mk();
 
   let W = 0, H = 0, dpr = 1, cw = 12, ch = 16, cols = 0, rows = 0, lum = null, phase = null, key = '', src = '';
-  let ready = false, raf = 0, paused = false, visible = true, last = 0, t0 = 0, frozen = 0;
+  let exit = 0, ready = false, raf = 0, paused = false, visible = true, last = 0, t0 = 0, frozen = 0;
   const pointer = { x: -1e4, y: -1e4, on: false };
 
   // the render placed like object-fit: cover, anchored where the picture's own focus is
@@ -112,12 +112,14 @@ export function mountHeroAscii(host) {
   function frame(t, enter) {
     const PW = canvas.width, PH = canvas.height, aw = Math.ceil(cw * dpr), ah = Math.ceil(ch * dpr);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
+    const keep = 1 - exit;
+    ctx.clearRect(0, 0, PW, PH);
+    ctx.globalAlpha = Math.max(0, 1 - exit * 1.4);
     ctx.drawImage(base, 0, 0);
 
     // colour streaks, breathing and drifting sideways
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = (0.16 + 0.08 * Math.sin(t / 2300)) * enter;
+    ctx.globalAlpha = (0.16 + 0.08 * Math.sin(t / 2300)) * enter * keep;
     const dx = Math.sin(t / 5200) * PW * 0.025;
     ctx.drawImage(streak, dx - PW * 0.04, 0, PW * 1.08, PH);
 
@@ -140,8 +142,15 @@ export function mountHeroAscii(host) {
         if (l <= thr) continue;
         const v = Math.min(1, (l - thr) / (1 - thr));
         const g = Math.min(RAMP.length - 1, 1 + ((v * (RAMP.length - 1)) | 0));
-        gctx.globalAlpha = 0.45 + 0.55 * v;
-        gctx.drawImage(atlas, g * aw, 0, aw, ah, c * cw * dpr, r * ch * dpr, aw, ah);
+        let gy = r * ch, ga = 0.45 + 0.55 * v;
+        if (exit > 0) {
+          const s = phase[i] / (Math.PI * 2);                    // this cell's own share of the scatter
+          gy -= exit * (0.25 + 0.75 * s) * H * 0.45;
+          ga *= Math.max(0, 1 - exit * (0.6 + s));
+          if (ga <= 0.01) continue;
+        }
+        gctx.globalAlpha = ga;
+        gctx.drawImage(atlas, g * aw, 0, aw, ah, c * cw * dpr, gy * dpr, aw, ah);
       }
     }
     gctx.globalAlpha = 1;
@@ -187,6 +196,20 @@ export function mountHeroAscii(host) {
       pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; pointer.on = true;
     });
     hero.addEventListener('pointerleave', () => { pointer.on = false; });
+  }
+  // scrolling away scatters the characters (scrubbed: it runs back on the way up); none under reduced motion
+  if (!reduced) {
+    let sr = 0;
+    const read = () => {
+      sr = 0;
+      const r = hero.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / (r.height * 0.85)));
+      if (p === exit) return;
+      exit = p;
+      if (ready && paused) still();
+    };
+    window.addEventListener('scroll', () => { if (!sr) sr = requestAnimationFrame(read); }, { passive: true });
+    read();
   }
   new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(host);
   document.addEventListener('visibilitychange', sync);

@@ -114,6 +114,9 @@ async function mount() {
     controls.update();
     ground.position.y = box.min.y;
     grid.position.y = box.min.y + 0.0004;
+    restPos.copy(camera.position);
+    arrival = -1;
+    arrive();
     invalidate();
   }
 
@@ -189,6 +192,7 @@ async function mount() {
   root.querySelector('[data-reset]')?.addEventListener('click', () => {
     if (!current) return;
     if (walking) setWalk(false);
+    touched = true;                                              // a reset is a choice: the scroll no longer steers
     frameObject(current);
   });
 
@@ -213,6 +217,30 @@ async function mount() {
     camera.lookAt(controls.target);
     invalidate();
   });
+
+  // ------------------------------------------------------------ arrival: while the section scrolls in, the camera swings
+  // round into its resting view (scrubbed to the scroll; it stops for good once the visitor turns the model)
+  let touched = false;
+  controls.addEventListener('start', () => { touched = true; });
+  host.addEventListener('keydown', () => { touched = true; });
+  const restSph = new THREE.Spherical(), arrSph = new THREE.Spherical();
+  let arrival = -1, ar = 0;
+  function arrive() {
+    ar = 0;
+    if (touched || motionQ.matches || currentId !== 'robot') return;
+    const r = root.getBoundingClientRect(), vh = window.innerHeight;
+    const q = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.9)));
+    if (q === arrival) return;
+    arrival = q;
+    const e = 1 - Math.pow(1 - q, 3);                             // decelerates into the rest view
+    restSph.setFromVector3(off.copy(restPos).sub(controls.target));
+    arrSph.set(restSph.radius * (1 + 0.35 * (1 - e)), Math.max(0.05, restSph.phi - 0.35 * (1 - e)), restSph.theta - 1.1 * (1 - e));
+    camera.position.setFromSpherical(arrSph).add(controls.target);
+    camera.lookAt(controls.target);
+    invalidate();
+  }
+  const restPos = new THREE.Vector3();
+  window.addEventListener('scroll', () => { if (!ar) ar = requestAnimationFrame(arrive); }, { passive: true });
 
   // ------------------------------------------------------------ size, screen and motion preference
   const resize = () => {

@@ -13,6 +13,8 @@
   filter: blur(2px) brightness(.8); transition: opacity 500ms var(--ease, ease); }
 .hero-ascii.is-live .hero-ascii__img { opacity: 0; }
 .hero-ascii > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* the hero's black hands over to the page's ground without a seam */
+.hero-ascii::after { content: ""; position: absolute; inset: auto 0 0; height: 140px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--p-bg)); }
 .hero--ascii > .wrap { position: relative; z-index: 1; }
 .hero-ascii__text { display: flex; flex-direction: column; align-items: flex-start; max-width: 620px; }
 .hero--ascii h1 {
@@ -130,3 +132,56 @@ button.loop-pause.code-pause { position: absolute; z-index: 3; bottom: var(--s-5
   .wiring__panel { display: none; }
   .wiring__photo { display: flex; grid-column: 1 / -1; aspect-ratio: 16 / 9; margin-top: var(--s-5); }
 }
+
+/* ------------------------------------------------------------ scroll motion (animate skill)
+   One thread from the hero to the model: the leg breaks into characters as the hero leaves (hero-ascii.js),
+   the viewer opens out of a smaller frame and its camera swings into place (viewer.js). Supporting it, each
+   heading rises out of a mask, the wiring is wiped in the way the signal runs (left to right) and the closing
+   photo widens to the wrap. Every one is scrubbed to the scroll (it runs back on the way up), compositor-only
+   (transform, opacity, clip-path, filter), and only where the browser supports scroll timelines; elsewhere,
+   and under reduced motion, everything simply stands in place. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* the hero's words step back into focus as the hero leaves */
+    .hero-ascii__text, .hero-ascii__down {
+      animation: sr-hero-out linear both; animation-timeline: view(); animation-range: exit 0% exit 70%;
+    }
+    /* headings rise out of their own line box */
+    #model-h, #wiring-h, #close-h {
+      animation: sr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%;
+    }
+    /* the viewer opens out of a smaller rounded frame */
+    #model .viewer.fill {
+      animation: sr-open linear both; animation-timeline: view(); animation-range: entry 0% cover 45%;
+    }
+    /* the wiring is wiped in from the controller's side */
+    #wiring .rows > li { animation: sr-rise linear both; animation-timeline: view(); animation-range: entry 10% entry 100%; }
+    .wiring__panel, .wiring__photo {
+      animation: sr-wipe linear both; animation-timeline: view(); animation-range: entry 10% cover 50%;
+    }
+    /* the closing photo widens from the middle to the wrap */
+    .close__media { animation: sr-widen linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+  }
+}
+@keyframes sr-hero-out { to { opacity: 0; filter: blur(8px); } }
+@keyframes sr-rise {
+  from { opacity: 0; transform: translateY(24px); clip-path: inset(0 0 100% 0); }
+  60%  { opacity: 1; }
+  to   { opacity: 1; transform: none; clip-path: inset(0 0 -20% 0); }
+}
+@keyframes sr-open {
+  from { clip-path: inset(9% 7% round 40px); transform: scale(.98); }
+  to   { clip-path: inset(0 round var(--r-lg)); transform: none; }
+}
+@keyframes sr-wipe {
+  from { clip-path: inset(0 100% 0 0 round var(--r-lg)); }
+  to   { clip-path: inset(0 0 0 0 round var(--r-lg)); }
+}
+@keyframes sr-widen {
+  from { clip-path: inset(0 22% round var(--r-lg)); }
+  to   { clip-path: inset(0 0 round var(--r-lg)); }
+}
+
+/* ------------------------------------------------------------ browser surfaces in the page's own colours (impeccable craft floor) */
+::selection { background: color-mix(in oklab, var(--p-accent) 70%, transparent); color: #fff; }
+html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); caret-color: var(--p-accent); }
