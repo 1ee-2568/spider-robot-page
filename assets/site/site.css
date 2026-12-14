@@ -191,6 +191,10 @@ html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); care
 #parts .mo-pc__visuals.frame { border: 0; background: radial-gradient(60% 55% at 50% 55%, #2a2c30, transparent 72%); }
 #parts .mo-pc__visual { background: none; }
 #parts .mo-pc__visual > img { object-fit: contain; filter: drop-shadow(0 24px 32px rgb(0 0 0 / .55)); }
+/* the two boards are bright product shots: dimmed toward the dark page so they sit in it */
+#parts .mo-pc__visual > img:is([data-subject="ESP32-S3 DevKit"], [data-subject="PCA9685 board"]) {
+  filter: brightness(.68) saturate(.8) contrast(.96) drop-shadow(0 24px 32px rgb(0 0 0 / .55));
+}
 /* ------------------------------------------------------------ the footer's copper glow (the owner's reference:
    warm sand #EDD4BA into copper #B5633A and #472B24), rising from the bottom-left corner behind the links and the
    legal row. Its dark part is the page's own ground (#18191b), so the glow grows out of the page with no seam;
