@@ -226,3 +226,6 @@ button.loop-pause.demo-pause { position: absolute; z-index: 3; right: var(--s-4)
   .demo__card > p { display: none; }
   #demo .demo.fill { min-height: 0; }
 }
+
+/* section headings: the title with a dash, its summary on the line below */
+.section h2[data-i18n] > .muted { display: block; }
