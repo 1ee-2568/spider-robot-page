@@ -106,27 +106,30 @@
 </header>
 
 <main id="top">
-  <!-- HERO: the robot's front view (the real photograph, cut out) drawn in flowing code across the stage -->
-  <section class="hero hero--product hero--code" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text hero__in">
-      <div class="hero__head">
-        <div>
-          <h1 id="hero-h" data-i18n="h1" data-enter-whole>ESP32-S3 四足蜘蛛機器人</h1>
-          <p class="hero__lead" data-i18n="lead">四條腿、12 顆 SG90 舵機，由 ESP32-S3 透過 PCA9685 驅動，兩顆 18650 電池供電，機身全部 3D 列印。</p>
-        </div>
-        <div class="btn-row">
-          <a class="btn btn--primary" href="#model"><span data-i18n="cta">查看 3D 模型</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="#parts"><span data-i18n="cta2">看材料清單</span></a>
-        </div>
-      </div>
-      <div class="hero__stage" data-code-robot>
-        <img class="is-cutout" src="assets/img/robot-front-cut.webp" width="720" height="370" alt="Spider Robot 的正面：橘色機身、藍色舵機與綠色腳尖" data-i18n-alt="altHero" fetchpriority="high" data-source="client" data-subject="the robot, front view">
-        <button class="loop-pause code-pause" type="button" data-code-pause hidden aria-pressed="false" aria-label="暫停動畫">
-          <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
-        </button>
+  <!-- HERO (the owner's sketch): "Spider Robot" set large at the top left, the kind and one line under it,
+       a close-up render of one leg filling the right and running off the bottom, its bright parts turning
+       into glowing characters (hero-ascii.js); a scroll cue at the foot. Phone: the words on top, the leg below. -->
+  <section class="hero hero--ascii" data-enter aria-labelledby="hero-h">
+    <div class="hero-ascii" data-hero-ascii>
+      <picture>
+        <source media="(max-width: 639px)" srcset="assets/img/hero-leg-mobile.webp">
+        <img class="hero-ascii__img" src="assets/img/hero-leg-desktop.webp" width="2400" height="1350" alt="Spider Robot 一條腿的特寫：膝關節的舵機臂、弧形的小腿支架與藍色 SG90 舵機" data-i18n-alt="altHero" fetchpriority="high" data-source="client" data-subject="the robot's leg, close-up render">
+      </picture>
+    </div>
+    <div class="wrap"><div class="hero-text hero-ascii__text">
+      <h1 id="hero-h" data-enter-whole>Spider<br>Robot</h1>
+      <p class="hero-ascii__kind" data-i18n="kind">ESP32-S3 四足蜘蛛機器人</p>
+      <p class="hero__lead" data-i18n="lead">四條腿、12 顆 SG90 舵機，由 ESP32-S3 透過 PCA9685 驅動，兩顆 18650 電池供電，機身全部 3D 列印。</p>
+      <div class="btn-row">
+        <a class="btn btn--primary" href="#model"><span data-i18n="cta">查看 3D 模型</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <a class="btn btn--secondary" href="#parts"><span data-i18n="cta2">看材料清單</span></a>
       </div>
     </div></div>
+    <a class="hero-ascii__down" href="#model" aria-label="往下捲動到 3D 模型" data-i18n-aria="down"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v10M3.5 8 8 12.5 12.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <button class="loop-pause code-pause" type="button" data-code-pause hidden aria-pressed="false" aria-label="暫停動畫">
+      <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
+    </button>
   </section>
 
   <!-- 3D VIEWER: the assembled robot (legs as joints) and each printed part on its own -->
@@ -248,7 +251,7 @@
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js"></script>
-<script type="module" src="assets/site/hero-code.js"></script>
+<script type="module" src="assets/site/hero-ascii.js"></script>
 <script type="module" src="assets/site/viewer.js"></script>
 </body>
 </html>
