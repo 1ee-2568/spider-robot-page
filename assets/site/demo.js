@@ -324,7 +324,9 @@ async function mount() {
   function resize() {
     const r = root.getBoundingClientRect();
     W = r.width; H = r.height;
-    renderer.setPixelRatio(Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1));
+    // the square can be very large: keep the canvas near 2.4 million pixels at most (four live 3D views)
+    const budget = Math.sqrt(2.4e6 / Math.max(1, W * H));
+    renderer.setPixelRatio(Math.max(1, Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1, budget)));
     renderer.setSize(W, H, false);
     if (view.open && !view.busy) { view.rect = square(); place(); }
   }
@@ -450,7 +452,10 @@ async function mount() {
       if (view.open && view.open !== s) return;                       // still shrinking back: wait
       if (view.open === s) { go(s, true); return; }                   // re-open mid-close: turn round
       go(s, true);
-      root.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+      // the square can be taller than the screen: bring its top (title and cross) just under the bar
+      const navH = document.querySelector('header.nav')?.getBoundingClientRect().height || 0;
+      const top = root.getBoundingClientRect().top;
+      if (top < navH || top > innerHeight * 0.3) scrollBy({ top: top - navH - 16, behavior: reduced ? 'auto' : 'smooth' });
     };
     c.addEventListener('click', toggle);
     c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
