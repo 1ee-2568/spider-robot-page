@@ -1,22 +1,140 @@
 /*
-  demo.js: the four motion demos in #demo (pure animation, no controls): Reboot, Stand, Walk, Loop (turn + walk).
+  demo.js: the four motion demos in #demo, played the way the robot's firmware runs them (pure animation).
 
-  One WebGL renderer and one canvas over the 2x2 grid; each card is a viewport (scissor) with its own scene, camera
-  and copy of the robot (geometry and materials shared). Same unlit matcap look as the 3D viewer, a soft disc for
-  a shadow. Runs only while on screen, at most ~40 fps; the pause button stops it; reduced motion shows one still
-  pose per card.
+  The firmware (ESP32-S3 + PCA9685) moves every joint with a smoothstep ease from where it is to a target, in
+  timed phases. Each demo here is the same list of phases, with the same angles and durations:
+    Reload  r  hips, then femurs, then tibias of A+B (600 ms each, 300 ms apart), wait 1.5 s, then C+D:
+               the legs fold back to HOME and the body settles on its bottom plate
+    Stand   t  from HOME, legs A B C D one at a time: femur up 30, tibia turned in the air, femur down;
+               then the front pair and the rear pair each rise to the standing pose over 2.5 s
+    Walk    w  a creep gait, one leg in the air at a time, order A D B C; each step: lift 200 ms (femur +15,
+               tibia 20), swing 400 ms while the three planted hips push back 2S/3 (the body moves), set down 200 ms
+    Loop    w + d  two walk cycles, then one turn cycle: the body turns (1.2 s), each leg is lifted and moved
+               across (1.2 s each), the body turns again (1.2 s) - 45 degrees in all, slowly - then walks on
+  Angles are the firmware's, in degrees relative to its standing pose: x hip swing (+ forward), f femur lift
+  (+ up), t tibia tuck (+ folded in). Legs: A front-left (FL), B front-right (FR), C rear-left (RL), D rear-right (RR).
 
-  Joints (robot.glb): leg_<FL|FR|RL|RR>_coxa turns about Y, _femur and _tibia about Z. A positive femur offset
-  lifts the foot, a negative tibia offset folds it in (checked against the model in the viewer's walk).
+  No part passes through another or the floor: every frame a support solver finds the lowest points of the four
+  feet and of the bottom plate, pitches the body so the front and the rear rest on the floor, and stands it there.
+  One renderer and canvas for the four cards (viewports), the viewer's unlit matcap look, ~40 fps while on screen.
 */
 const root = document.querySelector('[data-demo]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
-const LEGS = ['FL', 'FR', 'RL', 'RR'];
-const SWING = { FL: 1, RL: 1, FR: -1, RR: -1 };
-const PHASE = { FL: 0, RR: 0, FR: Math.PI, RL: Math.PI };
-const ease = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-const clamp01 = x => Math.max(0, Math.min(1, x));
+const LEGS = ['FL', 'FR', 'RL', 'RR'];                  // A B C D
+const A = 0, B = 1, C = 2, D = 3;
+const ORDER = [A, D, B, C];
+const SWING = [1, -1, 1, -1];                           // model: forward hip swing is -SWING * x on the coxa
+const R = Math.PI / 180;
+// ?demoT=seconds freezes every demo at that moment (for checking poses)
+const FORCE_T = (() => { const v = new URLSearchParams(location.search).get('demoT'); return v == null ? null : +v; })();
+const smooth = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+// ---------------------------------------------------------------- the firmware's numbers
+const S = 15;                                           // walk hip amplitude
+const TURN_S = 20;
+const WALK_FEMUR_UP = 15, LIFT_T = -20;                 // walking: femur up, tibia lifted (out, the opposite of a tuck)
+const HOME = [[0, 25, 25], [0, 28, 20], [0, 23, 20], [0, 25, 25]];   // HOME relative to STAND, from HOME/STAND in the code
+const TUCK = 15, LEGUP = 30;
+const STANDP = [0, 0, 0];
+const STEP_FWD = 0.021;                                 // body travel while the planted hips sweep 2S/3 (10 degrees)
+const TURN_YAW = 45;                                    // one turn cycle
+
+/* A program is a list of steps. Each step lasts ms and moves some joints of some legs to new values (anything not
+   named holds); it may also move the body forward (metres) or turn it (degrees), eased the same way. */
+function program(start, build) {
+  const steps = [];
+  const st = start.map(l => l.slice());
+  const add = (ms, set = {}, body = {}) => {
+    const from = st.map(l => l.slice());
+    for (const k in set) set[k].forEach((v, j) => { if (v != null) st[k][j] = v; });
+    steps.push({ ms, from, to: st.map(l => l.slice()), fwd: body.fwd || 0, yaw: body.yaw || 0 });
+  };
+  build(add, st);
+  let t = 0, fwd = 0, yaw = 0;
+  for (const s of steps) { s.t0 = t; s.fwd0 = fwd; s.yaw0 = yaw; t += s.ms; fwd += s.fwd; yaw += s.yaw; }
+  return { steps, total: t, fwd, yaw };
+}
+function sample(p, t) {
+  let lo = 0, hi = p.steps.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (p.steps[m].t0 <= t) lo = m; else hi = m - 1; }
+  const s = p.steps[lo], u = smooth(s.ms ? (t - s.t0) / s.ms : 1);
+  return {
+    legs: s.from.map((l, i) => l.map((v, j) => v + (s.to[i][j] - v) * u)),
+    fwd: s.fwd0 + s.fwd * u, yaw: s.yaw0 + s.yaw * u,
+  };
+}
+const leg3 = (x, f, t) => [x, f, t];
+
+// Walk: the ready stagger, then the four-step cycle; the cycle ends where it began
+function walkStart() {
+  const x = []; x[ORDER[0]] = -S; x[ORDER[1]] = -S / 3; x[ORDER[2]] = S / 3; x[ORDER[3]] = S;
+  return x.map(v => [v, 0, 0]);
+}
+function walkCycle(add, st) {
+  for (const s of ORDER) {
+    add(200, { [s]: [null, WALK_FEMUR_UP, LIFT_T] });                       // lift
+    const set = {};
+    for (let l = 0; l < 4; l++) set[l] = l === s ? [S, WALK_FEMUR_UP, LIFT_T] : [st[l][0] - 2 * S / 3, null, null];
+    add(400, set, { fwd: STEP_FWD });                                       // swing; the planted legs push the body on
+    add(200, { [s]: [null, 0, 0] });                                        // set down
+  }
+}
+// Turn (d, to the right): body turn, the four legs moved across one by one, body turn again
+function turnCycle(add, st, dir = 1) {
+  const xs = [], xe = [];
+  for (let l = 0; l < 4; l++) { const side = l === A || l === C ? 1 : -1; xs[l] = dir * side * TURN_S; xe[l] = -xs[l]; }
+  const all = v => ({ 0: [v[0], 0, 0], 1: [v[1], 0, 0], 2: [v[2], 0, 0], 3: [v[3], 0, 0] });
+  add(1200, all(xe), { yaw: -dir * TURN_YAW / 3 });                         // the body turns on planted feet
+  for (const s of ORDER) {
+    add(300, { [s]: [null, WALK_FEMUR_UP, LIFT_T] });
+    add(600, { [s]: [xs[s], null, null] });
+    add(300, { [s]: [null, 0, 0] });
+  }
+  add(1200, all(xe), { yaw: -dir * TURN_YAW * 2 / 3 });                     // hips from xs back to xe: the body turns
+}
+
+const PROGRAMS = {
+  // Reload: from standing to HOME, A+B then C+D, hip -> femur -> tibia; a hold; then back up to start again
+  reload: program(walkStart(), (add) => {
+    add(700);
+    for (const grp of [[A, B], [C, D]]) {
+      for (let j = 0; j < 3; j++) {
+        const set = {};
+        for (const l of grp) { const v = [null, null, null]; v[j] = HOME[l][j]; set[l] = v; }
+        add(600, set);
+        add(j < 2 ? 300 : 1500);
+      }
+    }
+    add(1300);
+    add(1600, { 0: walkStart()[0], 1: walkStart()[1], 2: walkStart()[2], 3: walkStart()[3] });   // up again, to loop
+    add(500);
+  }),
+  // Stand: from HOME; each leg: femur up, tibia turned in the air (tuck), femur down; front pair rises, rear pair rises
+  stand: program(HOME, (add) => {
+    add(600);
+    for (const l of [A, B, C, D]) {
+      add(300, { [l]: [null, HOME[l][1] + LEGUP, null] });
+      add(500, { [l]: [null, null, TUCK] });
+      add(300, { [l]: [null, HOME[l][1], null] });
+      add(200);
+    }
+    add(300);
+    add(2500, { [A]: STANDP, [B]: STANDP });
+    add(500);
+    add(2500, { [C]: STANDP, [D]: STANDP });
+    add(1400);
+    add(1400, { 0: HOME[0], 1: HOME[1], 2: HOME[2], 3: HOME[3] });       // back down, to loop
+  }),
+  walk: program(walkStart(), (add, st) => walkCycle(add, st)),
+  // Loop: two walk cycles, a 45-degree turn, back to the walking stagger (the firmware's 800 ms ready phase)
+  loop: program(walkStart(), (add, st) => {
+    walkCycle(add, st); walkCycle(add, st);
+    turnCycle(add, st, 1);
+    const ws = walkStart();
+    add(800, { 0: ws[0], 1: ws[1], 2: ws[2], 3: ws[3] });
+  }),
+};
 
 async function mount() {
   const [THREE, { GLTFLoader }, { mergeGeometries }] = await Promise.all([
@@ -33,15 +151,15 @@ async function mount() {
   renderer.setScissorTest(true);
   renderer.setClearColor(0x000000, 0);
 
-  // ---------------------------------------------------------------- the same matcap look as the viewer
+  // ---------------------------------------------------------------- the viewer's matcap look
   const matcap = (() => {
-    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
     const g = c.getContext('2d');
-    g.fillStyle = '#1b1b1d'; g.fillRect(0, 0, S, S);
-    const body = g.createRadialGradient(S * 0.36, S * 0.32, S * 0.02, S * 0.5, S * 0.5, S * 0.5);
+    g.fillStyle = '#1b1b1d'; g.fillRect(0, 0, N, N);
+    const body = g.createRadialGradient(N * 0.36, N * 0.32, N * 0.02, N * 0.5, N * 0.5, N * 0.5);
     body.addColorStop(0, '#ffffff'); body.addColorStop(0.25, '#f6f4f1'); body.addColorStop(0.6, '#d2cfcb');
     body.addColorStop(0.88, '#8a878c'); body.addColorStop(1, '#4a494f');
-    g.fillStyle = body; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = body; g.beginPath(); g.arc(N / 2, N / 2, N / 2, 0, Math.PI * 2); g.fill();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   const mats = new Map();
@@ -51,16 +169,36 @@ async function mount() {
     return mats.get(k);
   };
   const discTex = (() => {
-    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d'), r = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    const N = 128, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), r = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
     r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(0.55, 'rgba(0,0,0,.22)'); r.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = r; g.fillRect(0, 0, S, S);
+    g.fillStyle = r; g.fillRect(0, 0, N, N);
     return new THREE.CanvasTexture(c);
   })();
 
-  const gltf = await new GLTFLoader().loadAsync('assets/models/robot.glb');
-  const proto = gltf.scene;
+  const proto = (await new GLTFLoader().loadAsync('assets/models/robot.glb')).scene;
   proto.traverse(o => { if (o.isMesh) o.material = matFor(o.material.color || new THREE.Color(0xcccccc)); });
+  proto.updateMatrixWorld(true);
+
+  // the support points, found once on the model at rest: each foot's lowest vertex (in its tibia joint's space)
+  // and the bottom plate's front and rear lower edges (in the robot's space)
+  const v = new THREE.Vector3();
+  const footLocal = LEGS.map(leg => {
+    const tib = proto.getObjectByName(`leg_${leg}_tibia`);
+    let best = null, by = Infinity;
+    tib.traverse(o => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 3) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        if (v.y < by) { by = v.y; best = v.clone(); }
+      }
+    });
+    return tib.worldToLocal(best);
+  });
+  const bodyBox = new THREE.Box3().setFromObject(proto.getObjectByName('body_d') || proto);
+  const plate = [new THREE.Vector3(0, bodyBox.min.y, bodyBox.max.z), new THREE.Vector3(0, bodyBox.min.y, bodyBox.min.z)];
+
   // merge meshes that share a parent and a material (they always move together)
   const parents = new Set();
   proto.traverse(o => { if (o.isMesh && o.parent && !o.children.length) parents.add(o.parent); });
@@ -85,114 +223,103 @@ async function mount() {
     }
   }
   proto.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
-  const protoBox = new THREE.Box3().setFromObject(proto);
-  const footprint = Math.max(protoBox.max.x - protoBox.min.x, protoBox.max.z - protoBox.min.z);
+  const pb = new THREE.Box3().setFromObject(proto);
+  const footprint = Math.max(pb.max.x - pb.min.x, pb.max.z - pb.min.z);
 
   // ---------------------------------------------------------------- one stage per card
   const stages = [...root.querySelectorAll('[data-demo-act]')].map(card => {
+    const act = card.dataset.demoAct;
     const scene = new THREE.Scene();
-    const robot = proto.clone(true);
-    const rig = new THREE.Group(); rig.add(robot); scene.add(rig);
-    const joints = {};
-    for (const leg of LEGS) joints[leg] = ['coxa', 'femur', 'tibia'].map(n => robot.getObjectByName(`leg_${leg}_${n}`));
-    const rest = {}; for (const leg of LEGS) rest[leg] = joints[leg].map(o => o.rotation.clone());
+    const rig = new THREE.Group(), tilt = new THREE.Group(), robot = proto.clone(true);
+    tilt.add(robot); rig.add(tilt); scene.add(rig);
+    const joints = LEGS.map(leg => ['coxa', 'femur', 'tibia'].map(n => robot.getObjectByName(`leg_${leg}_${n}`)));
+    const rest = joints.map(j => j.map(o => o.rotation.clone()));
     const disc = new THREE.Mesh(new THREE.PlaneGeometry(footprint * 1.2, footprint * 1.2), new THREE.MeshBasicMaterial({ map: discTex, transparent: true, depthWrite: false }));
     disc.rotation.x = -Math.PI / 2; disc.position.y = 0.0005; disc.renderOrder = -1;
     rig.add(disc);
-    const act = card.dataset.demoAct;
-    // a square floor grid for the walking demos (it scrolls under the walk, stays put under the loop)
     let floor = null;
     if (act === 'walk' || act === 'loop') {
-      floor = new THREE.GridHelper(act === 'loop' ? 1.2 : 2, act === 'loop' ? 24 : 40, 0x45474c, 0x303236);
+      floor = new THREE.GridHelper(3, 60, 0x45474c, 0x303236);
       floor.material.transparent = true; floor.material.opacity = 0.6;
       scene.add(floor);
     }
     const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 10);
-    // the robot sits in the lower part of its card, clear of the title and the line under it
-    const d = footprint * (act === 'loop' ? 3.9 : 2.25);
-    if (act === 'loop') { camera.position.set(0, d * 0.95, d * 0.5); camera.lookAt(0, 0, -footprint * 0.14); }
-    else { camera.position.set(d * 0.62, d * 0.42, d * 0.68); camera.lookAt(0, footprint * (act === 'walk' ? 0.36 : 0.3), 0); }
-    const target = new THREE.Vector3(); camera.getWorldDirection(target);
-    const look = act === 'loop' ? new THREE.Vector3(0, 0, -footprint * 0.14) : new THREE.Vector3(0, footprint * (act === 'walk' ? 0.36 : 0.3), 0);
-    return { card, act, scene, robot, rig, joints, rest, floor, camera, look, home: camera.position.clone(), aspect: 0 };
+    const d = footprint * (act === 'loop' ? 3.1 : 2.55);
+    const look = new THREE.Vector3(0, footprint * (act === 'loop' ? 0.27 : 0.33), act === 'loop' ? -footprint * 0.1 : 0);
+    const offset = act === 'loop' ? new THREE.Vector3(d * 0.35, d * 0.85, d * 0.6) : new THREE.Vector3(d * 0.62, d * 0.42, d * 0.68);
+    return { card, act, scene, rig, tilt, robot, joints, rest, floor, camera, look, offset, prog: PROGRAMS[act], aspect: 0, heading: 0, pos: new THREE.Vector3() };
   });
 
-  // ---------------------------------------------------------------- poses
-  function setLeg(s, leg, dc, df, dt) {
-    const [c, f, t] = s.joints[leg], r = s.rest[leg];
-    c.rotation.y = r[0].y + dc; f.rotation.z = r[1].z + df; t.rotation.z = r[2].z + dt;
+  // ---------------------------------------------------------------- pose, support, body motion
+  function applyLegs(s, legs) {
+    for (let l = 0; l < 4; l++) {
+      const [c, f, t] = s.joints[l], r = s.rest[l], [x, fl, tu] = legs[l];
+      c.rotation.y = r[0].y - SWING[l] * x * R;
+      f.rotation.z = r[1].z + fl * R;
+      t.rotation.z = r[2].z - tu * R;
+    }
   }
-  const box = new THREE.Box3();
-  function ground(s) {                                              // keep the lowest point on the floor
-    s.robot.position.y = 0;
-    s.robot.updateMatrixWorld(true);
-    box.setFromObject(s.robot);
-    s.robot.position.y = -box.min.y;
+  const tmp = new THREE.Vector3();
+  function support(s) {
+    // pitch the body until its front and rear supports are level, then stand the lowest point on the floor
+    s.tilt.rotation.x = 0; s.tilt.position.y = 0;
+    for (let it = 0; it < 3; it++) {
+      s.rig.updateMatrixWorld(true);
+      const y = [];
+      for (let l = 0; l < 4; l++) { tmp.copy(footLocal[l]); s.joints[l][2].localToWorld(tmp); s.rig.worldToLocal(tmp); y.push(tmp.y); }
+      const pf = plate.map(p => { tmp.copy(p); s.robot.localToWorld(tmp); s.rig.worldToLocal(tmp); return tmp.y; });
+      const front = Math.min(y[A], y[B], pf[0]), rear = Math.min(y[C], y[D], pf[1]);
+      const span = plate[0].z - plate[1].z;
+      s.tilt.rotation.x += Math.atan2(front - rear, span) * 0.9;
+      s.tilt.rotation.x = Math.max(-0.35, Math.min(0.35, s.tilt.rotation.x));
+      if (it === 2) s.tilt.position.y = -Math.min(front, rear);
+    }
+    // the final lift, measured after the last pitch
+    s.rig.updateMatrixWorld(true);
+    let low = Infinity;
+    for (let l = 0; l < 4; l++) { tmp.copy(footLocal[l]); s.joints[l][2].localToWorld(tmp); s.rig.worldToLocal(tmp); low = Math.min(low, tmp.y); }
+    for (const p of plate) { tmp.copy(p); s.robot.localToWorld(tmp); s.rig.worldToLocal(tmp); low = Math.min(low, tmp.y); }
+    s.tilt.position.y -= low;
   }
-  const FOLD = [0, 1.05, -1.15];                                    // legs tucked up: the body rests on the floor
-  const SIT = [0, 0.5, -0.62], TALL = [0, -0.16, 0.26];
-
-  const ACTS = {
-    // Reboot: tucked and off, a twitch as power comes on, the legs unfold one after another, a hold, then fold back
-    reboot(s, t) {
-      const T = t % 6;
-      const order = ['FL', 'FR', 'RR', 'RL'];
-      for (let i = 0; i < 4; i++) {
-        const leg = order[i];
-        let k;                                                      // 0 folded .. 1 standing
-        if (T < 1.4) k = 0;
-        else if (T < 4.6) k = ease((T - 1.4 - i * 0.45) / 0.7);
-        else k = 1 - ease((T - 4.6) / 1.1);
-        const tw = T > 0.9 && T < 1.4 ? Math.sin(T * 90 + i) * 0.04 : 0;      // the power-on twitch
-        setLeg(s, leg, tw, FOLD[1] * (1 - k) + tw, FOLD[2] * (1 - k) - tw);
+  function pose(s, tSec) {
+    const p = s.prog, ms = tSec * 1000;
+    const lap = Math.floor(ms / p.total), local = ms - lap * p.total;
+    const k = sample(p, local);
+    applyLegs(s, k.legs);
+    // the body's travel: every finished lap adds the whole lap's forward motion and turn
+    const yaw = (lap * p.yaw + k.yaw) * R;
+    if (s.act === 'walk') {
+      const dist = lap * p.fwd + k.fwd;
+      s.floor.position.z = -(dist % 0.05);                  // the floor runs back under the walk (0.05 m cells)
+    } else if (s.act === 'loop') {
+      // integrate the path: forward distance along the heading at each moment (sampled per lap segment)
+      const laps = lap % 8;                                 // eight 45-degree turns close the octagon
+      const base = octagon(laps, p);
+      const h = base.h + k.yaw * R;
+      // forward distance this lap, along the heading the lap started with (turns happen after the walk)
+      s.rig.position.set(base.x + Math.sin(base.h) * k.fwd, 0, base.z + Math.cos(base.h) * k.fwd);
+      s.rig.rotation.y = h;
+      s.floor.position.set(0, 0, 0);
+      void yaw;
+    }
+    support(s);
+  }
+  const octCache = [];
+  function octagon(n, p) {                                  // where lap n starts on the octagon, and its heading
+    if (!octCache.length) {
+      let x = 0, z = 0, h = 0;
+      for (let i = 0; i < 8; i++) {
+        octCache.push({ x, z, h });
+        x += Math.sin(h) * p.fwd; z += Math.cos(h) * p.fwd; h += p.yaw * R;
       }
-      ground(s);
-    },
-    // Stand: from sitting to a tall stance and back down
-    stand(s, t) {
-      const p = (Math.sin(t * 1.4 - Math.PI / 2) + 1) / 2;          // 0 sit .. 1 tall
-      const e = ease(p);
-      for (const leg of LEGS) setLeg(s, leg, 0, SIT[1] + (TALL[1] - SIT[1]) * e, SIT[2] + (TALL[2] - SIT[2]) * e);
-      ground(s);
-    },
-    // Walk: a trot in place over a floor that scrolls back under it
-    walk(s, t) {
-      trot(s, t, 1);
-      if (s.floor) s.floor.position.z = -((t * 0.05) % 0.05);
-    },
-    // Loop: walk a side of a square, turn 90 degrees on the spot, again, four times round
-    loop(s, t) {
-      const SIDE = 0.16, WALK = 3.2, TURN = 1.6, SEG = WALK + TURN, T = ((t % (SEG * 4)) + SEG * 4) % (SEG * 4);
-      const segRaw = Math.min(3, Math.floor(T / SEG));
-      const seg = segRaw, u = T - seg * SEG;
-      let heading = seg * Math.PI / 2, along = SIDE;
-      if (u < WALK) { along = SIDE * (u / WALK); trot(s, t, 1); }
-      else { heading += ease((u - WALK) / TURN) * Math.PI / 2; turnStep(s, t); }
-      // corner of the square this side starts from (the square is centred on the stage)
-      const corners = [[-SIDE / 2, -SIDE / 2], [-SIDE / 2, SIDE / 2], [SIDE / 2, SIDE / 2], [SIDE / 2, -SIDE / 2]];
-      const [cx, cz] = corners[seg];
-      // heading 0 walks toward +z, then the robot turns left (counter-clockwise from above)
-      const dir = [[0, 1], [1, 0], [0, -1], [-1, 0]][seg];
-      s.rig.position.set(cx + dir[0] * along, 0, cz + dir[1] * along);
-      s.rig.rotation.y = heading;
-      ground(s);
-    },
-  };
-  function trot(s, t, k) {
-    for (const leg of LEGS) {
-      const p = t * 5.2 + PHASE[leg], lift = Math.max(0, Math.sin(p));
-      setLeg(s, leg, Math.cos(p) * 0.22 * SWING[leg] * k, lift * 0.32 * k, -lift * 0.18 * k);
+      const cx = octCache.reduce((a, o) => a + o.x, 0) / 8, cz = octCache.reduce((a, o) => a + o.z, 0) / 8;
+      octCache.forEach(o => { o.x -= cx; o.z -= cz; });
     }
-  }
-  function turnStep(s, t) {                                         // every coxa swings the same way: the body turns
-    for (const leg of LEGS) {
-      const p = t * 5.2 + PHASE[leg], lift = Math.max(0, Math.sin(p));
-      setLeg(s, leg, Math.cos(p) * 0.26, lift * 0.32, -lift * 0.18);
-    }
+    return octCache[n];
   }
 
   // ---------------------------------------------------------------- render
-  const STILL = { reboot: 4.0, stand: 1.1, walk: 0.3, loop: 2.0 };   // the pose shown under reduced motion
+  const STILL = { reload: 7.8, stand: 14.5, walk: 0.5, loop: 3.5 };
   let W = 0, H = 0;
   function resize() {
     const r = root.getBoundingClientRect();
@@ -200,6 +327,7 @@ async function mount() {
     renderer.setPixelRatio(Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1));
     renderer.setSize(W, H, false);
   }
+  const lookAt = new THREE.Vector3();
   function draw(t) {
     const rr = root.getBoundingClientRect();
     renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear();
@@ -207,14 +335,14 @@ async function mount() {
       const c = s.card.getBoundingClientRect();
       const x = c.left - rr.left, y = H - (c.bottom - rr.top), w = c.width, h = c.height;
       if (w < 2 || h < 2) continue;
-      ACTS[s.act](s, reduced ? STILL[s.act] : Math.max(0, t));
-      if (Math.abs(s.aspect - w / h) > 0.01) {                    // a narrow card pulls its camera back so the robot fits
-        s.aspect = w / h;
-        const f = s.aspect < 1.35 ? Math.pow(1.35 / s.aspect, 0.85) : 1;
-        s.camera.position.copy(s.look).addScaledVector(s.home.clone().sub(s.look), f);
-        s.camera.lookAt(s.look);
-        s.camera.aspect = s.aspect; s.camera.updateProjectionMatrix();
-      }
+      pose(s, FORCE_T != null ? FORCE_T : reduced ? STILL[s.act] : Math.max(0, t));
+      // the camera: a narrow card pulls back; the loop's camera follows the robot round its path
+      const f = w / h < 1.35 ? Math.pow(1.35 / (w / h), 0.85) : 1;
+      lookAt.copy(s.look);
+      if (s.act === 'loop') lookAt.add(s.rig.position);
+      s.camera.position.copy(lookAt).addScaledVector(s.offset, f);
+      s.camera.lookAt(lookAt);
+      if (Math.abs(s.aspect - w / h) > 0.01) { s.aspect = w / h; s.camera.aspect = s.aspect; s.camera.updateProjectionMatrix(); }
       renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
       renderer.render(s.scene, s.camera);
     }
@@ -247,8 +375,9 @@ async function mount() {
     });
   }
   resize();
-  draw(reduced ? 0 : 0.01);
+  draw(0);
   root.classList.add('is-live');
+  if (FORCE_T != null) window.__demo = { stages, THREE, footLocal, plate, pose };
   sync();
 }
 

@@ -26,20 +26,22 @@ const DCOL = [
   { hue: [40, 150, 70], deep: [18, 74, 36], lit: [86, 214, 118] },      // green feet
   { hue: [225, 220, 210], deep: [92, 90, 86], lit: [246, 240, 230] },   // white horns
 ];
-// the flowing code behind the hero: lines in the spirit of the robot's firmware (decorative)
+// the flowing code behind the hero: lines from the robot's own firmware (Wi-Fi details left out)
 const CODE = [
-  '#include <Wire.h>  #include <Adafruit_PWMServoDriver.h>',
-  'Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40);',
-  'const uint8_t LEGS = 4, JOINTS = 3;  // coxa, femur, tibia',
-  'const uint16_t SERVO_MIN = 102, SERVO_MAX = 512;  // 0.5 ms .. 2.5 ms @ 50 Hz',
-  'float stance[LEGS][JOINTS] = {{-9, 32, -37}, {9, 32, -37}, {9, 32, -37}, {-9, 32, -37}};',
-  'void setup() { Wire.begin(); pwm.begin(); pwm.setPWMFreq(50); stand(); }',
-  'uint16_t angleToTicks(float deg) { return map(constrain(deg, 0, 180), 0, 180, SERVO_MIN, SERVO_MAX); }',
-  'void writeJoint(uint8_t leg, uint8_t j, float deg) { pwm.setPWM(leg * JOINTS + j, 0, angleToTicks(90 + deg)); }',
-  'void step(uint8_t leg, float lift, float swing) { writeJoint(leg, 1, stance[leg][1] + lift); delay(60); }',
-  'void walk(int n) { const uint8_t order[4] = {0, 3, 1, 2}; while (n--) for (uint8_t i : order) step(i, 18, 12); }',
-  'void loop() { walk(4); turn(+15); walk(2); sit(); delay(1200); stand(); }',
-  '// ESP32-S3 · PCA9685 · 12 x SG90 · 2 x 18650 · I2C 0x40 · 50 Hz',
+  'Adafruit_PWMServoDriver pwm(0x40);',
+  'constexpr uint16_t SERVO_MIN_US = 600;  constexpr uint16_t SERVO_MAX_US = 2300;',
+  'const uint8_t legs[4][3] = { {12, 13, 14}, {8, 9, 10}, {4, 5, 6}, {0, 1, 2} };',
+  'const float HOME[4][3] = { {98, 155, 160}, {94, 17, 25}, {92, 22, 25}, {98, 155, 160} };',
+  'const uint8_t ORDER[4] = {0, 3, 1, 2};   // A D B C',
+  'constexpr uint16_t READY_MS = 800;  constexpr uint16_t LIFT_MS = 200;  constexpr uint16_t SWING_MS = 400;',
+  'float hipAng(uint8_t l, float x) { return CENTER[l] + DIR[l] * x; }',
+  'float e = u * u * (3.0f - 2.0f * u);',
+  'uint16_t us = SERVO_MIN_US + (uint16_t)(angle * (SERVO_MAX_US - SERVO_MIN_US) / 180.0f + 0.5f);',
+  'if (l == s) x[l] = S;  else x[l] -= 2 * S / 3;',
+  'constexpr float TURN_S = 20;  constexpr uint16_t TURN_BODY_MS = 1200;',
+  'case \'r\': reload(); break;  case \'t\': stand(); break;  case \'w\': cmdWalk(); break;',
+  'void startPhase(uint8_t p) { phase = p; const Phase& ph = curTable[p - 1]; }',
+  'setPoseF(q[1], s, xs[s], WALK_FEMUR_UP, LIFT[s], TURN_SWING_MS);',
 ];
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
