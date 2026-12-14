@@ -326,96 +326,181 @@ async function mount() {
     W = r.width; H = r.height;
     renderer.setPixelRatio(Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1));
     renderer.setSize(W, H, false);
+    if (view.open && !view.busy) { view.rect = square(); place(); }
   }
   const lookAt = new THREE.Vector3();
+  function shoot(s, x, y, w, h, t) {        // one stage into one rectangle of the canvas (y from the bottom)
+    pose(s, FORCE_T != null ? FORCE_T : reduced ? STILL[s.act] : Math.max(0, t));
+    // the camera: a narrow frame pulls back; the loop's camera follows the robot round its path
+    const f = w / h < 1.35 ? Math.pow(1.35 / (w / h), 0.62) : 1;
+    lookAt.copy(s.look);
+    if (s.act === 'loop') lookAt.add(s.rig.position);
+    s.camera.position.copy(lookAt).addScaledVector(s.offset, f);
+    s.camera.lookAt(lookAt);
+    if (Math.abs(s.aspect - w / h) > 0.01) { s.aspect = w / h; s.camera.aspect = s.aspect; s.camera.updateProjectionMatrix(); }
+    renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+    renderer.render(s.scene, s.camera);
+  }
+  // a dark veil over the other demos while one is enlarged (drawn into the same canvas, so the robots dim too)
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x0b0b0c, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+  const veilScene = new THREE.Scene(); veilScene.add(veil);
+  const veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   function draw(t) {
     const rr = root.getBoundingClientRect();
     renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear();
     for (const s of stages) {
       const c = s.card.getBoundingClientRect();
-      const x = c.left - rr.left, y = H - (c.bottom - rr.top), w = c.width, h = c.height;
-      if (w < 2 || h < 2) continue;
-      pose(s, FORCE_T != null ? FORCE_T : reduced ? STILL[s.act] : Math.max(0, t));
-      // the camera: a narrow card pulls back; the loop's camera follows the robot round its path
-      const f = w / h < 1.35 ? Math.pow(1.35 / (w / h), 0.62) : 1;
-      lookAt.copy(s.look);
-      if (s.act === 'loop') lookAt.add(s.rig.position);
-      s.camera.position.copy(lookAt).addScaledVector(s.offset, f);
-      s.camera.lookAt(lookAt);
-      if (Math.abs(s.aspect - w / h) > 0.01) { s.aspect = w / h; s.camera.aspect = s.aspect; s.camera.updateProjectionMatrix(); }
-      renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
-      renderer.render(s.scene, s.camera);
+      if (c.width < 2 || c.height < 2) continue;
+      const x = c.left - rr.left, y = H - (c.bottom - rr.top);
+      if (s !== view.open) shoot(s, x, y, c.width, c.height, t);
+      else { renderer.setViewport(x, y, c.width, c.height); renderer.setScissor(x, y, c.width, c.height); }
+      if (view.open && view.k > 0.001) {   // the veil, over each card only (the gaps between cards stay the page)
+        veil.material.opacity = 0.62 * view.k;
+        renderer.autoClear = false;
+        renderer.render(veilScene, veilCam);
+        renderer.autoClear = true;
+      }
+    }
+    if (view.open) {
+      const r = view.rect;                  // the square: its region is cleared (the card's ground shows) and drawn
+      if (r.w > 2 && r.h > 2) shoot(view.open, r.x, H - (r.y + r.h), r.w, r.h, t);
     }
   }
 
-  let raf = 0, last = 0, t0 = performance.now(), frozen = 0, paused = false, visible = true;
-  function tick(now) {
-    raf = 0;
-    if (paused || !visible || document.hidden || reduced) return;
-    if (now - last >= (coarse ? 33 : 25)) { last = now; draw((now - t0) / 1000); }
-    raf = requestAnimationFrame(tick);
-  }
-  function sync() {
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (!paused && visible && !document.hidden && !reduced) raf = requestAnimationFrame(tick);
-  }
-  new ResizeObserver(() => { resize(); draw(paused ? frozen : (performance.now() - t0) / 1000); }).observe(root);
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(root);
-  document.addEventListener('visibilitychange', sync);
-  const btn = root.querySelector('[data-demo-pause]');
-  if (btn && !reduced) {
-    btn.hidden = false;
-    btn.addEventListener('click', () => {
-      paused = !paused;
-      if (paused) frozen = (performance.now() - t0) / 1000; else t0 = performance.now() - frozen * 1000;
-      btn.classList.toggle('is-paused', paused);
-      btn.setAttribute('aria-pressed', String(paused));
-      document.dispatchEvent(new CustomEvent('i18n:pause'));
-      sync();
-    });
-  }
-  resize();
-  draw(0);
-  root.classList.add('is-live');
-  if (FORCE_T != null) window.__demo = { stages, THREE, footLocal, plate, pose };
-  sync();
-}
-
-// A click (a tap on a phone) opens one demo over the whole grid; a second click, the cross or Escape closes it.
-// (The canvas draws each card where it is, so an open card simply gets the big viewport.)
-if (root) {
+  // ---------------------------------------------------------------- the enlarged view
+  /* A click (or Enter) on a card opens that demo in a square a little larger than a card, centred over the four.
+     It grows out of the card it came from and shrinks back into it (spatial consistency); a click on it, the
+     cross, a click beside it or Escape closes it. The square is laid out every frame from one eased value, and the
+     3D view is drawn into the same rectangle, so the two never drift apart; a second click mid-way turns the
+     motion round from where it is. Open 420 ms, close 320 ms, cubic-bezier(0.23, 1, 0.32, 1); reduced motion: no
+     travel, it simply appears. */
+  const ease = bezier(0.23, 1, 0.32, 1);
   const grid = root.querySelector('.demo__grid');
-  const cards = [...root.querySelectorAll('[data-demo-act]')];
+  const pop = document.createElement('div');
+  pop.className = 'demo__pop'; pop.hidden = true;
+  pop.setAttribute('role', 'dialog');
+  pop.innerHTML = '<div class="demo__pop-text"><h3></h3><p></p></div><button type="button" class="demo__close">'
+    + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>';
+  root.append(pop);
+  const popText = pop.querySelector('.demo__pop-text'), closeBtn = pop.querySelector('.demo__close');
+  const view = { open: null, rect: { x: 0, y: 0, w: 0, h: 0 }, k: 0, busy: false, from: null, to: null, kFrom: 0, kTo: 0, t0: 0, dur: 0, done: null };
   const zh = () => (document.documentElement.dataset.lang || 'zh') !== 'en';
-  const label = (card, open) => `${card.querySelector('h3').textContent}${zh() ? (open ? '：收合' : '：放大') : (open ? ': close' : ': enlarge')}`;
-  const mark = () => cards.forEach(c => {
-    const on = c.classList.contains('is-open');
-    c.setAttribute('aria-expanded', String(on)); c.setAttribute('aria-label', label(c, on));
-  });
-  const set = open => {
-    cards.forEach(c => c.classList.toggle('is-open', c === open));
-    grid.classList.toggle('has-open', !!open);
-    mark();
-  };
-  cards.forEach(c => {
+  function square() {
+    const side = Math.round(Math.min(W, H) * (W < 640 ? 1 : 0.94));
+    return { x: (W - side) / 2, y: (H - side) / 2, w: side, h: side };
+  }
+  function cardRect(s) {
+    const rr = root.getBoundingClientRect(), c = s.card.getBoundingClientRect();
+    return { x: c.left - rr.left, y: c.top - rr.top, w: c.width, h: c.height };
+  }
+  function place() {
+    const r = view.rect;
+    pop.style.left = r.x + 'px'; pop.style.top = r.y + 'px'; pop.style.width = r.w + 'px'; pop.style.height = r.h + 'px';
+    popText.style.opacity = String(Math.max(0, Math.min(1, (view.k - 0.45) / 0.55)));
+  }
+  function labels() {
+    stages.forEach(s => {
+      const on = s === view.open && view.kTo === 1;
+      s.card.setAttribute('aria-expanded', String(on));
+      s.card.setAttribute('aria-label', s.card.querySelector('h3').textContent + (zh() ? '：放大' : ': enlarge'));
+    });
+    closeBtn.setAttribute('aria-label', zh() ? '關閉' : 'Close');
+  }
+  function go(s, opening) {
+    view.from = { ...(view.open || opening ? (pop.hidden ? cardRect(s) : view.rect) : view.rect) };
+    view.to = opening ? square() : cardRect(view.open);
+    view.kFrom = view.k; view.kTo = opening ? 1 : 0;
+    if (opening) {
+      view.open = s;
+      pop.querySelector('h3').textContent = s.card.querySelector('h3').textContent;
+      pop.querySelector('p').textContent = s.card.querySelector('p')?.textContent || '';
+      pop.setAttribute('aria-label', s.card.querySelector('h3').textContent);
+      pop.hidden = false;
+      grid.classList.add('is-behind');
+    } else grid.classList.remove('is-behind');
+    labels();
+    view.t0 = performance.now(); view.dur = reduced ? 0 : opening ? 420 : 320; view.busy = true;
+    step(view.t0);
+    if (opening) closeBtn.focus({ preventScroll: true });
+    if (reduced) draw(0);
+    kick();
+  }
+  function step(now) {
+    if (!view.busy) return;
+    const u = view.dur ? Math.min(1, (now - view.t0) / view.dur) : 1, e = ease(u);
+    const a = view.from, b = view.to;
+    view.rect = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e, h: a.h + (b.h - a.h) * e };
+    view.k = view.kFrom + (view.kTo - view.kFrom) * e;
+    place();
+    if (u >= 1) {
+      view.busy = false;
+      if (view.kTo === 0) { const s = view.open; view.open = null; pop.hidden = true; labels(); s.card.focus({ preventScroll: true }); }
+    }
+  }
+  const close = () => { if (view.open && view.kTo === 1) go(view.open, false); };
+  stages.forEach(s => {
+    const c = s.card;
     c.setAttribute('role', 'button'); c.tabIndex = 0;
     const z = document.createElement('span');
     z.className = 'demo__zoom'; z.setAttribute('aria-hidden', 'true');
-    z.innerHTML = '<svg class="i-open" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-      + '<svg class="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    z.innerHTML = '<svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     c.append(z);
     const toggle = () => {
-      const opening = !c.classList.contains('is-open');
-      set(opening ? c : null);
-      if (opening) root.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
-      c.focus({ preventScroll: true });
+      if (view.open && view.kTo === 1) { close(); return; }          // a click beside the open square closes it
+      if (view.open && view.open !== s) return;                       // still shrinking back: wait
+      if (view.open === s) { go(s, true); return; }                   // re-open mid-close: turn round
+      go(s, true);
+      root.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     };
     c.addEventListener('click', toggle);
     c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && grid.classList.contains('has-open')) { const o = grid.querySelector('.is-open'); set(null); o?.focus({ preventScroll: true }); } });
-  document.addEventListener('i18n:changed', mark);
-  mark();
+  pop.addEventListener('click', close);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('i18n:changed', () => {
+    labels();
+    if (view.open) pop.querySelector('p').textContent = view.open.card.querySelector('p')?.textContent || '';
+  });
+  labels();
+
+  let raf = 0, last = 0, t0 = performance.now(), visible = true;
+  function tick(now) {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    if (view.busy) step(now);
+    // the demos run at ~40 fps; the open/close motion gets every frame
+    if (!reduced && (view.busy || now - last >= (coarse ? 33 : 25))) { last = now; draw((now - t0) / 1000); }
+    else if (reduced && view.busy) draw(0);
+    if (!reduced || view.busy) raf = requestAnimationFrame(tick);
+  }
+  function kick() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(tick); }
+  function sync() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (visible && !document.hidden && (!reduced || view.busy)) raf = requestAnimationFrame(tick);
+  }
+  new ResizeObserver(() => { resize(); draw((performance.now() - t0) / 1000); }).observe(root);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(root);
+  document.addEventListener('visibilitychange', sync);
+  resize();
+  draw(0);
+  root.classList.add('is-live');
+  if (FORCE_T != null) window.__demo = { stages, THREE, footLocal, plate, pose, view };
+  sync();
+}
+
+// cubic-bezier(x1, y1, x2, y2) as a function of progress 0..1 (Newton's method on x, as browsers do)
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = t => ((ax * t + bx) * t + cx) * t, Y = t => ((ay * t + by) * t + cy) * t, dX = t => (3 * ax * t + 2 * bx) * t + cx;
+  return x => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) { const e = X(t) - x, d = dX(t); if (Math.abs(e) < 1e-5 || Math.abs(d) < 1e-6) break; t -= e / d; }
+    if (Math.abs(X(t) - x) > 1e-3) { let lo = 0, hi = 1; t = x; for (let i = 0; i < 20; i++) { if (X(t) < x) lo = t; else hi = t; t = (lo + hi) / 2; } }
+    return Y(Math.min(1, Math.max(0, t)));
+  };
+}
+if (root) {
   let started = false;
   const io = new IntersectionObserver(es => {
     if (started || !es.some(e => e.isIntersecting)) return;
