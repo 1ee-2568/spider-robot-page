@@ -1,0 +1,112 @@
+/* Page CSS for Spider Robot: only what sits inside a visual or the kit lacks (the code stage, the 3D viewer,
+   its chips, the language word, the wiring split). Tokens and type come from system.css. */
+
+/* Chinese reads better a touch looser than the Latin display tracking; the h1 breaks only at its space */
+:root[data-lang="zh"] h1, :root[data-lang="zh"] h2 { letter-spacing: -0.01em; }
+:root[data-lang="zh"] h1 { word-break: keep-all; }
+:root[data-lang="zh"] p { line-break: strict; }
+
+/* ------------------------------------------------------------ hero: the robot in flowing code */
+/* the stage bleeds to the screen's edges so the code flows edge to edge; the robot stays on the wrap */
+.hero--code .hero__stage[data-code-robot] { overflow: visible; margin-inline: calc(50% - 50vw); touch-action: pan-y; }
+.hero--code .hero__stage > canvas.code-robot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.hero--code .hero__stage > img.is-cutout {
+  left: 50%; width: min(100vw - 2 * var(--gut, 80px), 1280px); transform: translateX(-50%);
+  transition: opacity 400ms var(--ease, ease);
+}
+.hero--code .hero__stage.is-live > img.is-cutout { opacity: 0; }
+/* the pause disc on the wrap's right line, at the stage's foot */
+button.loop-pause.code-pause {
+  position: absolute; z-index: 3; bottom: 0;
+  right: max(var(--gut, 24px), calc((100% - 1280px) / 2));
+}
+.code-pause .i-play { display: none; }
+.code-pause.is-paused .i-play { display: block; }
+.code-pause.is-paused .i-pause { display: none; }
+.code-pause svg { width: 14px; height: 14px; }
+
+/* ------------------------------------------------------------ the language word in the bar */
+.lang-toggle { background: none; border: 0; padding: 0 var(--s-2); min-height: 44px; min-width: 44px; cursor: pointer; font: inherit; color: var(--ink); }
+/* a 320 phone has no room for the logo, the button and the menu: the button waits in the sheet */
+@media (max-width: 359px) {
+  .nav:not(.is-open) .nav__actions { display: none; }
+  .nav:not(.is-open) .nav__toggle { margin-left: auto; }
+}
+
+/* ------------------------------------------------------------ parts (pinned-chapters): two phone screens */
+/* the moment does not pin on a phone and lets the section take its content's height (1.8 screens):
+   hold it at exactly two, so the next section starts on a screen of its own */
+@media (max-width: 639px) { main > #parts[data-moment] { --hm: 2; height: calc(2 * 100lvh); } }
+/* a 320 phone wraps every line once more: there the two text-heavy sections grow with their content
+   rather than run into the next one */
+@media (max-width: 359px) {
+  main > #parts[data-moment] { height: auto; min-height: calc(2 * 100lvh); }
+  main > #wiring { height: auto; min-height: 100lvh; }
+}
+
+/* ------------------------------------------------------------ 3D viewer */
+#model .viewer.fill {
+  position: relative; isolation: isolate; overflow: clip; min-height: 360px;
+  border-radius: var(--r-lg); border: 1px solid var(--line);
+  background:
+    radial-gradient(60% 70% at 50% 45%, color-mix(in oklab, var(--p-surface) 100%, white 4%), transparent 75%),
+    var(--p-surface);
+}
+.viewer__canvas { position: absolute; inset: 0; border-radius: inherit; }
+.viewer__canvas:focus-visible { outline: 2px solid var(--action); outline-offset: -4px; }
+.viewer__canvas > canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; cursor: grab; touch-action: none; }
+.viewer__canvas > canvas:active { cursor: grabbing; }
+.viewer__poster { position: absolute; inset: 6% 4%; width: 92%; height: 88%; object-fit: contain; transition: opacity 400ms var(--ease, ease); }
+.viewer.is-live .viewer__poster { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 400ms var(--ease, ease), visibility 0s 400ms; }
+.viewer[aria-busy="true"] .viewer__canvas > canvas { opacity: .6; transition: opacity 200ms; }
+.viewer__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+.viewer__bar, .viewer__tools { position: absolute; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.viewer__bar { left: var(--s-5); top: var(--s-5); right: var(--s-5); }
+.viewer__tools { right: var(--s-5); bottom: var(--s-5); }
+.viewer.is-fallback .viewer__bar, .viewer.is-fallback .viewer__tools { display: none; }
+.viewer:not(.has-walk) [data-walk] { display: none; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-4);
+  border-radius: 999px; border: 1px solid var(--line); background: color-mix(in oklab, var(--p-bg) 82%, transparent);
+  color: var(--ink); font: 500 var(--t-label)/1 var(--font-text); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--dur, 160ms) var(--ease, ease), border-color var(--dur, 160ms) var(--ease, ease), transform var(--dur, 160ms) var(--ease, ease);
+}
+.chip svg { width: 14px; height: 14px; flex: none; }
+@media (hover: hover) and (pointer: fine) { .chip:hover { border-color: var(--line-strong); transform: translateY(-1px); } }
+.chip:active { transform: translateY(0) scale(.97); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--p-bg); border-color: var(--ink); }
+.chip--tool[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--action-ink); }
+@media (prefers-reduced-motion: reduce) { .chip, .chip:hover, .chip:active { transform: none; } }
+
+@media (max-width: 639px) {
+  #model .viewer.fill { min-height: 420px; }
+  .viewer__bar { left: var(--s-3); right: var(--s-3); top: var(--s-3); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .viewer__bar::-webkit-scrollbar { display: none; }
+  .viewer__tools { right: var(--s-3); bottom: var(--s-3); }
+}
+
+/* ------------------------------------------------------------ wiring */
+.wiring .rows > li { grid-template-columns: 72px minmax(0, 1fr); align-items: baseline; }
+.wiring .rows > li > p { grid-column: 2; grid-row: 1; margin: 0; }
+.wiring .rows__name { font-family: var(--font-mono); }
+.wiring__panel {
+  --p-h: 100%; min-height: 360px; display: grid;
+  /* the diagram's ground in the page's own dark tones (the kit's lit grounds are for light pages) */
+  --ground-bg: var(--p-surface); --ground-surface: #2c2f33; --ground-ink: var(--p-ink); --ground-muted: var(--p-muted); --ground-accent: #ff4a1f;
+}
+.wiring__panel > .dg { grid-area: 1 / 1; }
+:root[data-lang="zh"] .wiring__panel > [data-lang-only="en"],
+:root[data-lang="en"] .wiring__panel > [data-lang-only="zh"] { visibility: hidden; }
+@media (max-width: 1023px) {
+  .wiring .rows { grid-column: 1 / -1; }
+  .wiring__panel { grid-column: 1 / -1; min-height: 320px; }
+}
+/* a phone turns the diagram's four lanes into 50px tiles whose names break letter by letter; the three
+   rows above already say the same, so the diagram steps aside there */
+.wiring__photo { display: none; }
+@media (max-width: 639px) {
+  .wiring__panel { display: none; }
+  .wiring__photo { display: flex; grid-column: 1 / -1; aspect-ratio: 16 / 9; margin-top: var(--s-5); }
+}

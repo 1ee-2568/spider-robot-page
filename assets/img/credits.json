@@ -1,0 +1,35 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f161583411.webp",
+   "files": [
+    "photo-f161583411-500.webp",
+    "photo-f161583411-960.webp",
+    "photo-f161583411.webp"
+   ],
+   "id": "f161583411",
+   "alt": "18650 and 21700 lithium ion battery cell",
+   "by": "Sevenethics",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:18650_and_21700_lithium_ion_battery_cell.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f99929204.webp",
+   "files": [
+    "photo-f99929204-500.webp",
+    "photo-f99929204-960.webp",
+    "photo-f99929204.webp"
+   ],
+   "id": "f99929204",
+   "alt": "Four 18650 lithium cells in a Liitokala PL4 charger",
+   "by": "Retired electrician",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Four_18650_lithium_cells_in_a_Liitokala_PL4_charger.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}
