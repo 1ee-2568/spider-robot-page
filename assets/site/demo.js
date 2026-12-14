@@ -368,7 +368,7 @@ async function mount() {
   }
 
   // ---------------------------------------------------------------- the enlarged view
-  /* A click (or Enter) on a card opens that demo in a square a little larger than a card, centred over the four.
+  /* A click (or Enter) on a card opens that demo over the whole square of four cards.
      It grows out of the card it came from and shrinks back into it (spatial consistency); a click on it, the
      cross, a click beside it or Escape closes it. The square is laid out every frame from one eased value, and the
      3D view is drawn into the same rectangle, so the two never drift apart; a second click mid-way turns the
@@ -385,9 +385,9 @@ async function mount() {
   const popText = pop.querySelector('.demo__pop-text'), closeBtn = pop.querySelector('.demo__close');
   const view = { open: null, rect: { x: 0, y: 0, w: 0, h: 0 }, k: 0, busy: false, from: null, to: null, kFrom: 0, kTo: 0, t0: 0, dur: 0, done: null };
   const zh = () => (document.documentElement.dataset.lang || 'zh') !== 'en';
-  function square() {
-    const side = Math.round(Math.min(W, H) * (W < 640 ? 1 : 0.94));
-    return { x: (W - side) / 2, y: (H - side) / 2, w: side, h: side };
+  function square() {                       // the enlarged demo fills the whole square of four
+    const rr = root.getBoundingClientRect(), g = grid.getBoundingClientRect();
+    return { x: g.left - rr.left, y: g.top - rr.top, w: g.width, h: g.height };
   }
   function cardRect(s) {
     const rr = root.getBoundingClientRect(), c = s.card.getBoundingClientRect();
