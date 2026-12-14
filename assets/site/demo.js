@@ -381,46 +381,41 @@ async function mount() {
   sync();
 }
 
-// On a phone a tap opens one demo over the whole grid; a second tap, the cross or Escape closes it.
+// A click (a tap on a phone) opens one demo over the whole grid; a second click, the cross or Escape closes it.
 // (The canvas draws each card where it is, so an open card simply gets the big viewport.)
 if (root) {
-  const phone = matchMedia('(max-width: 639px)');
   const grid = root.querySelector('.demo__grid');
   const cards = [...root.querySelectorAll('[data-demo-act]')];
   const zh = () => (document.documentElement.dataset.lang || 'zh') !== 'en';
   const label = (card, open) => `${card.querySelector('h3').textContent}${zh() ? (open ? '：收合' : '：放大') : (open ? ': close' : ': enlarge')}`;
+  const mark = () => cards.forEach(c => {
+    const on = c.classList.contains('is-open');
+    c.setAttribute('aria-expanded', String(on)); c.setAttribute('aria-label', label(c, on));
+  });
   const set = open => {
-    cards.forEach(c => {
-      const on = c === open;
-      c.classList.toggle('is-open', on);
-      if (phone.matches) { c.setAttribute('aria-expanded', String(on)); c.setAttribute('aria-label', label(c, on)); }
-    });
+    cards.forEach(c => c.classList.toggle('is-open', c === open));
     grid.classList.toggle('has-open', !!open);
-  };
-  const arm = () => {
-    cards.forEach(c => {
-      if (phone.matches) {
-        c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-expanded', String(c.classList.contains('is-open')));
-        c.setAttribute('aria-label', label(c, c.classList.contains('is-open')));
-      } else { ['role', 'tabindex', 'aria-expanded', 'aria-label'].forEach(a => c.removeAttribute(a)); }
-    });
-    if (!phone.matches) set(null);
+    mark();
   };
   cards.forEach(c => {
+    c.setAttribute('role', 'button'); c.tabIndex = 0;
     const z = document.createElement('span');
     z.className = 'demo__zoom'; z.setAttribute('aria-hidden', 'true');
     z.innerHTML = '<svg class="i-open" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       + '<svg class="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     c.append(z);
-    const toggle = () => { if (!phone.matches) return; set(c.classList.contains('is-open') ? null : c); if (c.classList.contains('is-open')) root.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); };
+    const toggle = () => {
+      const opening = !c.classList.contains('is-open');
+      set(opening ? c : null);
+      if (opening) root.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+      c.focus({ preventScroll: true });
+    };
     c.addEventListener('click', toggle);
-    c.addEventListener('keydown', e => { if (phone.matches && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } });
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && grid.classList.contains('has-open')) set(null); });
-  phone.addEventListener('change', arm);
-  document.addEventListener('i18n:changed', arm);
-  arm();
-
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && grid.classList.contains('has-open')) { const o = grid.querySelector('.is-open'); set(null); o?.focus({ preventScroll: true }); } });
+  document.addEventListener('i18n:changed', mark);
+  mark();
   let started = false;
   const io = new IntersectionObserver(es => {
     if (started || !es.some(e => e.isIntersecting)) return;

@@ -222,21 +222,23 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
   .demo__card { padding: var(--s-3); }
   .demo__card > p { display: none; }
   #demo .demo.fill { min-height: 0; }
-  /* a tap opens one demo over the whole grid (the page keeps its height); tap again or the cross to go back */
-  .demo__card { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .demo__grid.has-open > .demo__card:not(.is-open) { display: none; }
-  .demo__card.is-open { grid-column: 1 / -1; grid-row: 1 / -1; cursor: zoom-out; }
-  .demo__card.is-open > p { display: block; }
-  .demo__zoom {
-    position: absolute; z-index: 2; top: var(--s-2); right: var(--s-2); display: grid; place-items: center;
-    width: 32px; height: 32px; border-radius: 50%; color: var(--p-ink);
-    background: color-mix(in oklab, var(--p-bg) 70%, transparent); border: 1px solid var(--line);
-  }
-  .demo__zoom svg { width: 14px; height: 14px; }
-  .demo__zoom .i-close, .demo__card.is-open .demo__zoom .i-open { display: none; }
-  .demo__card.is-open .demo__zoom .i-close { display: block; }
 }
-@media (min-width: 640px) { .demo__zoom { display: none; } }
+/* a click (a tap) opens one demo over the whole grid, the page keeps its height; again, the cross or Escape goes back */
+.demo__card { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.demo__grid.has-open > .demo__card:not(.is-open) { display: none; }
+.demo__card.is-open { grid-column: 1 / -1; grid-row: 1 / -1; cursor: zoom-out; }
+.demo__card.is-open > p { display: block; }
+.demo__zoom {
+  position: absolute; z-index: 2; top: var(--s-2); right: var(--s-2); display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 50%; color: var(--p-ink);
+  background: color-mix(in oklab, var(--p-bg) 70%, transparent); border: 1px solid var(--line);
+}
+.demo__zoom svg { width: 14px; height: 14px; }
+@media (min-width: 640px) { .demo__zoom { top: var(--s-4); right: var(--s-4); width: 36px; height: 36px; } }
+@media (hover: hover) and (pointer: fine) { .demo__card:hover .demo__zoom { border-color: color-mix(in oklab, var(--p-ink) 40%, transparent); } }
+.demo__zoom .i-close, .demo__card.is-open .demo__zoom .i-open { display: none; }
+.demo__card.is-open .demo__zoom .i-close { display: block; }
+
 
 /* section headings: the title with a dash, its summary on the line below */
 .section h2[data-i18n] > .muted { display: block; }
