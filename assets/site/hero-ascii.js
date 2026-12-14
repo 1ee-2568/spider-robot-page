@@ -23,7 +23,7 @@ const BAYER = (() => {
 const DCOL = [
   { hue: [235, 110, 30], deep: [122, 44, 14], lit: [255, 138, 52] },    // printed orange
   { hue: [40, 70, 200], deep: [24, 38, 112], lit: [92, 132, 255] },     // servo blue
-  { hue: [40, 150, 70], deep: [18, 74, 36], lit: [86, 214, 118] },      // green feet
+  { hue: [40, 150, 70], deep: [122, 44, 14], lit: [255, 138, 52] },     // the feet (green in the render), drawn in the printed orange
   { hue: [225, 220, 210], deep: [92, 90, 86], lit: [246, 240, 230] },   // white horns
 ];
 // the flowing code behind the hero: lines from the robot's own firmware (Wi-Fi details left out)
@@ -59,6 +59,22 @@ function blurred(img, x, y, w, h, PW, PH, n) {
 
 function hash(i) { i = (i ^ 61) ^ (i >>> 16); i = i + (i << 3); i ^= i >>> 4; i = Math.imul(i, 0x27d4eb2d); i ^= i >>> 15; return (i >>> 0) / 4294967295; }
 
+// the render with its green foot tips turned to the printed orange (same brightness), so no layer shows green
+function recolor(img) {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], gr = d[i + 1], b = d[i + 2];
+    if (gr > r * 1.15 && gr > b * 1.1 && gr > 24) {
+      const v = Math.min(255, gr * 1.15);
+      d[i] = v; d[i + 1] = v * 0.46; d[i + 2] = v * 0.13;
+    }
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+
 export function mountHeroAscii(host) {
   const img = host.querySelector('img');
   const hero = host.closest('.hero') || host;
@@ -78,6 +94,7 @@ export function mountHeroAscii(host) {
   let W = 0, H = 0, dpr = 1, cw = 12, ch = 16, cols = 0, rows = 0, lum = null, phase = null, key = '', src = '';
   let exit = 0, ready = false, raf = 0, paused = false, visible = true, last = 0, t0 = 0, frozen = 0;
   const pointer = { x: -1e4, y: -1e4, on: false };
+  let pic = null;
 
   // the render placed like object-fit: cover, anchored where the picture's own focus is
   function cover(w, h) {
@@ -92,6 +109,7 @@ export function mountHeroAscii(host) {
     const nD = Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1);
     const k = `${nW}x${nH}@${nD}|${img.currentSrc}`;
     if (!force && k === key) return false;
+    if (src !== img.currentSrc || !pic) pic = recolor(img);
     key = k; W = nW; H = nH; dpr = nD; src = img.currentSrc;
     const PW = Math.round(W * dpr), PH = Math.round(H * dpr);
     for (const c of [canvas, glyph, tint]) { c.width = PW; c.height = PH; }
@@ -100,7 +118,7 @@ export function mountHeroAscii(host) {
     // 1. base: a soft, dim copy (stepped down by halves and back up, so the blur has no blocks)
     const [x, y, w, h] = cover(PW, PH);
     base.width = PW; base.height = PH;
-    const soft = blurred(img, x, y, w, h, PW, PH, 5);
+    const soft = blurred(pic, x, y, w, h, PW, PH, 5);
     bctx.drawImage(soft, 0, 0, PW, PH);
     bctx.globalCompositeOperation = 'multiply';
     bctx.fillStyle = 'rgb(150,150,158)'; bctx.fillRect(0, 0, PW, PH);
@@ -114,7 +132,7 @@ export function mountHeroAscii(host) {
     const ds = document.createElement('canvas'); ds.width = dw; ds.height = dh;
     const dsx = ds.getContext('2d', { willReadFrequently: true });
     const [qx, qy, qw, qh] = cover(dw, dh);
-    dsx.drawImage(img, qx, qy, qw, qh);
+    dsx.drawImage(pic, qx, qy, qw, qh);
     const dsrc = dsx.getImageData(0, 0, dw, dh).data;
     dLum = new Float32Array(dw * dh); dCls = new Uint8Array(dw * dh);
     for (let i = 0; i < dw * dh; i++) {
@@ -133,7 +151,7 @@ export function mountHeroAscii(host) {
     const sq = document.createElement('canvas'), sqx = sq.getContext('2d');
     sq.width = Math.max(2, Math.round(PW / 70)); sq.height = Math.max(2, Math.round(PH / 7));
     sqx.filter = 'saturate(2.2) brightness(1.2)';
-    sqx.drawImage(img, x / 70, y / 7, w / 70, h / 7);
+    sqx.drawImage(pic, x / 70, y / 7, w / 70, h / 7);
     streak.width = PW; streak.height = PH;
     sctx.imageSmoothingQuality = 'high';
     sctx.drawImage(sq, 0, 0, PW, PH);
@@ -141,7 +159,7 @@ export function mountHeroAscii(host) {
     // 3a. the tint: the sharp render, saturated and lifted, that colours the glyphs
     tctx.filter = 'saturate(1.7) brightness(1.9) contrast(1.1)';
     tctx.clearRect(0, 0, PW, PH);
-    tctx.drawImage(img, x, y, w, h);
+    tctx.drawImage(pic, x, y, w, h);
     tctx.filter = 'none';
 
     // 3b. the grid: cell size from the screen, then each cell's brightness sampled once
@@ -153,7 +171,7 @@ export function mountHeroAscii(host) {
     grid.width = cols; grid.height = rows;
     const [gx, gy, gw, gh] = cover(cols * cw, rows * ch);
     grctx.clearRect(0, 0, cols, rows);
-    grctx.drawImage(img, gx / cw, gy / ch, gw / cw, gh / ch);
+    grctx.drawImage(pic, gx / cw, gy / ch, gw / cw, gh / ch);
     const d = grctx.getImageData(0, 0, cols, rows).data;
     lum = new Float32Array(cols * rows); phase = new Float32Array(cols * rows);
     for (let i = 0; i < cols * rows; i++) {
