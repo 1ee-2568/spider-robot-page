@@ -14,6 +14,7 @@
 const root = document.querySelector('[data-viewer]');
 const host = root?.querySelector('.viewer__canvas');
 const motionQ = matchMedia('(prefers-reduced-motion: reduce)');
+const coarse = matchMedia('(pointer: coarse)').matches;
 const tr = k => (window.i18n ? window.i18n.t(k) : '');
 
 async function mount() {
@@ -82,18 +83,47 @@ async function mount() {
     return cache.get(url);
   };
 
-  // ------------------------------------------------------------ render on demand
-  let dirty = true, raf = 0, visible = true, walking = false, walkT = 0, lastT = 0;
+  // ------------------------------------------------------------ render on demand, with an adaptive resolution
+  // Shadows are drawn only when the model itself changes (a pose, a new part), never for a camera move.
+  // While the view moves the canvas renders a little coarser and sharpens once it rests; if frames still run
+  // long (slow GPUs, phones), the moving resolution steps down further.
+  renderer.shadowMap.autoUpdate = false;
+  const fullDpr = () => Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1);
+  let moveDpr = Math.min(fullDpr(), 1.25), curDpr = 0, slow = 0, rest = 0;
+  function setDpr(d) {
+    if (Math.abs(d - curDpr) < 0.01) return;
+    curDpr = d;
+    renderer.setPixelRatio(d);
+    renderer.setSize(host.clientWidth, host.clientHeight, false);
+  }
+  let dirty = true, shadows = true, raf = 0, visible = true, walking = false, walkT = 0, lastT = 0;
   function invalidate() { dirty = true; if (!raf) raf = requestAnimationFrame(loop); }
+  function reshadow() { shadows = true; invalidate(); }
   function loop(now) {
     raf = 0;
     if (!visible || document.hidden) return;                     // resumed by the observers below
     const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0; lastT = now;
     let again = false;
-    if (walking) { walkT += dt; pose(walkT); dirty = true; again = true; }
+    if (walking) { walkT += dt; pose(walkT); dirty = true; again = true; shadows = shadows || ((walkT * 60) | 0) % 2 === 0; }
     if (controls.update()) { dirty = true; again = true; }        // damping still settling
-    if (dirty) { renderer.render(scene, camera); dirty = false; }
-    if (again) raf = requestAnimationFrame(loop); else lastT = 0;
+    if (dirty) {
+      setDpr(again ? moveDpr : fullDpr());
+      if (shadows) { renderer.shadowMap.needsUpdate = true; shadows = false; }
+      const t0 = performance.now();
+      renderer.render(scene, camera);
+      dirty = false;
+      // a moving frame that keeps costing more than ~22 ms lowers the moving resolution one step
+      if (again && dt > 0) {
+        slow = performance.now() - t0 > 14 || dt > 0.022 ? slow + 1 : Math.max(0, slow - 1);
+        if (slow > 20 && moveDpr > 0.8) { moveDpr = Math.max(0.8, moveDpr - 0.15); slow = 0; }
+      }
+    }
+    if (again) { raf = requestAnimationFrame(loop); rest = 0; }
+    else {
+      lastT = 0;
+      // the first still frame after a move is drawn sharp
+      if (curDpr !== fullDpr() && rest++ === 0) { dirty = true; raf = requestAnimationFrame(loop); }
+    }
   }
   controls.addEventListener('change', invalidate);
 
@@ -114,6 +144,7 @@ async function mount() {
     controls.update();
     ground.position.y = box.min.y;
     grid.position.y = box.min.y + 0.0004;
+    reshadow();
     restPos.copy(camera.position);
     arrival = -1;
     arrive();
@@ -139,7 +170,7 @@ async function mount() {
     on = on && !motionQ.matches;
     walking = on;
     walkBtn?.setAttribute('aria-pressed', String(on));
-    if (!on) { restPose(); walkT = 0; }
+    if (!on) { restPose(); walkT = 0; reshadow(); }
     invalidate();
   }
   walkBtn?.addEventListener('click', () => setWalk(!walking));
@@ -246,8 +277,7 @@ async function mount() {
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    renderer.setSize(w, h, false);
+    curDpr = 0; setDpr(fullDpr());
     camera.aspect = w / h; camera.updateProjectionMatrix();
     invalidate();
   };
