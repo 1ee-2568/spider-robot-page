@@ -55,6 +55,8 @@ export function mountHeroAscii(host) {
   const [base, bctx] = mk(), [streak, sctx] = mk(), [glyph, gctx] = mk(), [tint, tctx] = mk(), [atlas, actx] = mk(), [grid, grctx] = mk(), [glow, glowCtx] = mk();
 
   let codeRows = [], codeLh = 18;
+  const sp = { x: -1e4, y: -1e4, a: 0 };                         // the pointer, eased: the light trails it a little
+  const spot = document.createElement('canvas'), spctx = spot.getContext('2d');
   let W = 0, H = 0, dpr = 1, cw = 12, ch = 16, cols = 0, rows = 0, lum = null, phase = null, key = '', src = '';
   let exit = 0, ready = false, raf = 0, paused = false, visible = true, last = 0, t0 = 0, frozen = 0;
   const pointer = { x: -1e4, y: -1e4, on: false };
@@ -154,6 +156,9 @@ export function mountHeroAscii(host) {
     const PW = canvas.width, PH = canvas.height, aw = Math.ceil(cw * dpr), ah = Math.ceil(ch * dpr);
     ctx.globalCompositeOperation = 'source-over';
     const keep = 1 - exit;
+    if (pointer.on && sp.a < 0.02) { sp.x = pointer.x; sp.y = pointer.y; }
+    sp.x += (pointer.x - sp.x) * 0.2; sp.y += (pointer.y - sp.y) * 0.2;
+    sp.a += ((pointer.on ? 1 : 0) - sp.a) * 0.12;
     ctx.clearRect(0, 0, PW, PH);
     ctx.globalAlpha = Math.max(0, 1 - exit * 1.4);
     ctx.drawImage(base, 0, 0);
@@ -174,6 +179,36 @@ export function mountHeroAscii(host) {
     calm.addColorStop(0, 'rgba(11,11,12,.72)'); calm.addColorStop(0.75, 'rgba(11,11,12,.5)'); calm.addColorStop(1, 'rgba(11,11,12,0)');
     ctx.fillStyle = calm; ctx.fillRect(0, 0, W < 640 ? PW : PW * 0.55, W < 640 ? PH * 0.5 : PH);
 
+    // under the pointer the code lights up in a soft round glow and its rows ripple sideways
+    if (sp.a > 0.02 && keep > 0) {
+      const RR = W < 1100 ? 120 : 170, S = Math.ceil(2 * RR * dpr);
+      if (spot.width !== S) { spot.width = S; spot.height = S; }
+      spctx.globalCompositeOperation = 'source-over';
+      spctx.clearRect(0, 0, S, S);
+      const top = sp.y - RR, left = sp.x - RR, lift = exit * H * 0.15;
+      const r0 = Math.max(0, Math.floor((top + lift) / codeLh)), r1 = Math.min(codeRows.length - 1, Math.ceil((sp.y + RR + lift) / codeLh));
+      for (let i = r0; i <= r1; i++) {
+        const row = codeRows[i], y = i * codeLh - lift;
+        let o = (ts0 * row.speed) % row.period; if (o < 0) o += row.period;
+        const near = Math.exp(-(((y + codeLh / 2 - sp.y) / 55) ** 2));
+        const wob = 16 * near * Math.sin(ts0 * 7 - i * 0.9);
+        spctx.drawImage(row.s, (-o + wob - left) * dpr, (y - top) * dpr);
+      }
+      const fall = spctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      fall.addColorStop(0, 'rgba(0,0,0,1)'); fall.addColorStop(0.55, 'rgba(0,0,0,.55)'); fall.addColorStop(1, 'rgba(0,0,0,0)');
+      spctx.globalCompositeOperation = 'destination-in';
+      spctx.fillStyle = fall; spctx.fillRect(0, 0, S, S);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.7 * sp.a * enter * keep;
+      ctx.drawImage(spot, left * dpr, top * dpr);
+      // and a faint warm light under it
+      const halo = ctx.createRadialGradient(sp.x * dpr, sp.y * dpr, 0, sp.x * dpr, sp.y * dpr, RR * 1.3 * dpr);
+      halo.addColorStop(0, 'rgba(255,90,40,.10)'); halo.addColorStop(1, 'rgba(255,90,40,0)');
+      ctx.globalAlpha = sp.a * keep;
+      ctx.fillStyle = halo; ctx.fillRect((sp.x - RR * 1.3) * dpr, (sp.y - RR * 1.3) * dpr, RR * 2.6 * dpr, RR * 2.6 * dpr);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
     // colour streaks, breathing and drifting sideways
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = (0.16 + 0.08 * Math.sin(t / 2300)) * enter * keep;
@@ -184,18 +219,19 @@ export function mountHeroAscii(host) {
     gctx.globalCompositeOperation = 'source-over';
     gctx.clearRect(0, 0, PW, PH);
     const thr = 0.14 + (1 - enter) * 0.86;                           // the entrance lights the grid from the brightest cells down
-    const px = pointer.x / cw, py = pointer.y / ch, pr = W < 640 ? 7 : 11;
+    const px = sp.x / cw, py = sp.y / ch, pr = W < 640 ? 7 : 10, lit = sp.a > 0.02;
     const ts = t / 1000;
     for (let r = 0; r < rows; r++) {
       const fy = r / rows;
       for (let c = 0; c < cols; c++) {
         const i = r * cols + c;
-        let l = lum[i];
-        if (l < 0.06) continue;
+        let l = lum[i], b = 0;
+        if (lit) { const d = Math.hypot(c - px, (r - py) * 1.4); if (d < pr) b = 0.55 * (1 - d / pr) * sp.a; }
+        if (l < 0.06 && b === 0) continue;
         // a moving field of light: two slow waves plus each cell's own flicker
         l += 0.16 * Math.sin(c * 0.21 + ts * 0.9 + Math.sin(fy * 6 + ts * 0.4)) * Math.cos(r * 0.17 - ts * 0.6);
         l += 0.07 * Math.sin(phase[i] + ts * (2 + (i % 5)));
-        if (pointer.on) { const d = Math.hypot(c - px, (r - py) * 1.4); if (d < pr) l += 0.5 * (1 - d / pr); }
+        l += b;
         if (l <= thr) continue;
         const v = Math.min(1, (l - thr) / (1 - thr));
         const g = Math.min(RAMP.length - 1, 1 + ((v * (RAMP.length - 1)) | 0));
@@ -213,6 +249,13 @@ export function mountHeroAscii(host) {
     gctx.globalAlpha = 1;
     gctx.globalCompositeOperation = 'source-atop';
     gctx.drawImage(tint, 0, 0);
+    // near the pointer the glyphs take a warm white (the render is black there, so they would vanish)
+    if (lit) {
+      const gr = pr * cw * 1.1 * dpr, gx0 = sp.x * dpr, gy0 = sp.y * dpr;
+      const warm = gctx.createRadialGradient(gx0, gy0, 0, gx0, gy0, gr);
+      warm.addColorStop(0, `rgba(255,214,190,${0.9 * sp.a})`); warm.addColorStop(0.6, `rgba(255,120,60,${0.45 * sp.a})`); warm.addColorStop(1, 'rgba(255,120,60,0)');
+      gctx.fillStyle = warm; gctx.fillRect(gx0 - gr, gy0 - gr, gr * 2, gr * 2);
+    }
     // a glow: the glyph layer shrunk to a quarter and laid back over itself, then the crisp glyphs
     glowCtx.clearRect(0, 0, glow.width, glow.height);
     glowCtx.drawImage(glyph, 0, 0, glow.width, glow.height);
