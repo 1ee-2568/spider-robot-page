@@ -12,6 +12,22 @@
   Reduced motion: one still frame. The <img> stays as the picture without script.
 */
 const RAMP = ' .·:-=+*/e2#';
+// the flowing code behind the hero: lines in the spirit of the robot's firmware (decorative)
+const CODE = [
+  '#include <Wire.h>  #include <Adafruit_PWMServoDriver.h>',
+  'Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40);',
+  'const uint8_t LEGS = 4, JOINTS = 3;  // coxa, femur, tibia',
+  'const uint16_t SERVO_MIN = 102, SERVO_MAX = 512;  // 0.5 ms .. 2.5 ms @ 50 Hz',
+  'float stance[LEGS][JOINTS] = {{-9, 32, -37}, {9, 32, -37}, {9, 32, -37}, {-9, 32, -37}};',
+  'void setup() { Wire.begin(); pwm.begin(); pwm.setPWMFreq(50); stand(); }',
+  'uint16_t angleToTicks(float deg) { return map(constrain(deg, 0, 180), 0, 180, SERVO_MIN, SERVO_MAX); }',
+  'void writeJoint(uint8_t leg, uint8_t j, float deg) { pwm.setPWM(leg * JOINTS + j, 0, angleToTicks(90 + deg)); }',
+  'void step(uint8_t leg, float lift, float swing) { writeJoint(leg, 1, stance[leg][1] + lift); delay(60); }',
+  'void walk(int n) { const uint8_t order[4] = {0, 3, 1, 2}; while (n--) for (uint8_t i : order) step(i, 18, 12); }',
+  'void loop() { walk(4); turn(+15); walk(2); sit(); delay(1200); stand(); }',
+  '// ESP32-S3 · PCA9685 · 12 x SG90 · 2 x 18650 · I2C 0x40 · 50 Hz',
+];
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 
@@ -38,6 +54,7 @@ export function mountHeroAscii(host) {
   const mk = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d', { willReadFrequently: true })]; };
   const [base, bctx] = mk(), [streak, sctx] = mk(), [glyph, gctx] = mk(), [tint, tctx] = mk(), [atlas, actx] = mk(), [grid, grctx] = mk(), [glow, glowCtx] = mk();
 
+  let codeRows = [], codeLh = 18;
   let W = 0, H = 0, dpr = 1, cw = 12, ch = 16, cols = 0, rows = 0, lum = null, phase = null, key = '', src = '';
   let exit = 0, ready = false, raf = 0, paused = false, visible = true, last = 0, t0 = 0, frozen = 0;
   const pointer = { x: -1e4, y: -1e4, on: false };
@@ -106,6 +123,30 @@ export function mountHeroAscii(host) {
     actx.font = `500 ${fs * dpr}px "Geist Mono", ui-monospace, Menlo, Consolas, monospace`;
     actx.fillStyle = '#fff'; actx.textBaseline = 'middle'; actx.textAlign = 'center';
     for (let i = 0; i < RAMP.length; i++) actx.fillText(RAMP[i], (i + 0.5) * Math.ceil(cw * dpr), atlas.height / 2);
+
+    // the code field: one pre-rendered strip per row, the line repeated past the screen; one row in five in the accent
+    const cfs = W < 640 ? 10 : 12;
+    codeLh = Math.round(cfs * 1.75);
+    const cfont = `400 ${cfs * dpr}px "Geist Mono", ui-monospace, Menlo, Consolas, monospace`;
+    actx.font = cfont;
+    const cadv = actx.measureText('0').width;
+    const nRows = Math.ceil(H / codeLh) + 1, old = codeRows;
+    codeRows = [];
+    for (let i = 0; i < nRows; i++) {
+      const line = CODE[(i * 5 + 2) % CODE.length] + '     ';
+      const period = line.length * cadv / dpr;
+      const reps = Math.ceil((W + period) / period) + 1;
+      const s = old[i]?.s || document.createElement('canvas');
+      s.width = Math.ceil(period * reps * dpr); s.height = Math.ceil(codeLh * dpr);
+      const sx = s.getContext('2d');
+      sx.clearRect(0, 0, s.width, s.height);
+      sx.font = cfont; sx.textBaseline = 'middle';
+      sx.fillStyle = i % 5 === 3 ? '#ff6a3d' : '#b9bec8';
+      sx.fillText(line.repeat(reps), 0, s.height / 2);
+      // 10 to 34 px a second; one row in four runs the other way
+      const speed = (10 + ((i * 29) % 25)) * (i % 4 === 1 ? -1 : 1);
+      codeRows.push({ s, period, speed });
+    }
     return true;
   }
 
@@ -116,6 +157,22 @@ export function mountHeroAscii(host) {
     ctx.clearRect(0, 0, PW, PH);
     ctx.globalAlpha = Math.max(0, 1 - exit * 1.4);
     ctx.drawImage(base, 0, 0);
+
+    // the flowing code field across the whole hero, faint, lifting away with the characters on scroll
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.11 * enter * Math.max(0, 1 - exit * 1.2);
+    const ts0 = t / 1000;
+    for (let i = 0; i < codeRows.length; i++) {
+      const row = codeRows[i];
+      let o = (ts0 * row.speed) % row.period; if (o < 0) o += row.period;
+      ctx.drawImage(row.s, -o * dpr, (i * codeLh - exit * H * 0.15) * dpr);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // the code steps back behind the words (left on a desktop, the top on a phone); the render there is black anyway
+    ctx.globalAlpha = 1;
+    const calm = W < 640 ? ctx.createLinearGradient(0, 0, 0, PH * 0.5) : ctx.createLinearGradient(0, 0, PW * 0.55, 0);
+    calm.addColorStop(0, 'rgba(11,11,12,.72)'); calm.addColorStop(0.75, 'rgba(11,11,12,.5)'); calm.addColorStop(1, 'rgba(11,11,12,0)');
+    ctx.fillStyle = calm; ctx.fillRect(0, 0, W < 640 ? PW : PW * 0.55, W < 640 ? PH * 0.5 : PH);
 
     // colour streaks, breathing and drifting sideways
     ctx.globalCompositeOperation = 'lighter';

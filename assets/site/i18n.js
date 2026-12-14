@@ -63,7 +63,7 @@
     fWiring: 'I²C and PWM',
     fSrc: 'Original design',
     gpl: 'Frame design by regishsu, GPL',
-    credits: 'One photograph via Wikimedia Commons',
+    credits: 'Design and library credits',
     altHero: 'A close-up of one Spider Robot leg: the servo horn at the knee, the curved lower-leg struts and a blue SG90 servo',
     altIso: 'The assembled quadruped robot in 3D, seen from the front left',
     altEsp: 'The ESP32-S3-DevKitC-1 board',
