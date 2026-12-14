@@ -191,20 +191,16 @@ html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); care
 #parts .mo-pc__visuals.frame { border: 0; background: radial-gradient(60% 55% at 50% 55%, #2a2c30, transparent 72%); }
 #parts .mo-pc__visual { background: none; }
 #parts .mo-pc__visual > img { object-fit: contain; filter: drop-shadow(0 24px 32px rgb(0 0 0 / .55)); }
-/* ------------------------------------------------------------ the page's last band: a copper horizon
-   (the owner's reference: near-black #0B0807 into warm sand #EDD4BA, copper #B5633A and #472B24).
-   A pseudo-element after the footer, so no words ever sit on the light part. */
-body::after {
-  content: ""; display: block; height: min(64svh, 620px); pointer-events: none;
+/* ------------------------------------------------------------ the footer's copper glow (the owner's reference:
+   warm sand #EDD4BA into copper #B5633A and #472B24), rising from the bottom-left corner behind the links and the
+   legal row. Its dark part is the page's own ground (#18191b), so the glow grows out of the page with no seam;
+   the brightest sand sits below the last line, so the words stay on the darker copper. */
+footer.closing {
   background:
-    radial-gradient(95% 90% at 0% 100%, rgb(237 212 186 / .95) 0%, rgb(214 164 124 / .78) 20%, rgb(181 99 58 / .58) 40%, rgb(71 43 36 / .42) 62%, transparent 82%),
-    radial-gradient(75% 75% at 100% 100%, rgb(71 43 36 / .95), rgb(71 43 36 / 0) 72%),
-    linear-gradient(to bottom, var(--p-bg) 0%, #0b0807 38%, #1c120e 72%, #2e1c16 100%);
+    radial-gradient(34% 17% at 0% 108%, rgb(237 212 186 / .95) 0%, rgb(222 178 140 / .6) 45%, rgb(214 164 124 / 0) 100%),
+    radial-gradient(105% 52% at 4% 108%, rgb(181 99 58 / .85) 0%, rgb(150 82 50 / .7) 30%, rgb(71 43 36 / .55) 58%, rgb(24 25 27 / 0) 92%),
+    radial-gradient(70% 45% at 100% 108%, rgb(71 43 36 / .9) 0%, rgb(24 25 27 / 0) 80%),
+    var(--p-bg);
 }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    /* the glow warms up as it rises into view */
-    body::after { animation: sr-horizon linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
-  }
-}
-@keyframes sr-horizon { from { opacity: .35; filter: saturate(.6) brightness(.7); } to { opacity: 1; filter: none; } }
+/* on the copper the legal row reads in the page's light ink, not its grey */
+footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 232 226 / .92); }
