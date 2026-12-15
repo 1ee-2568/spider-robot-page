@@ -1,7 +1,7 @@
 /*
   demo.js: the four motion demos in #demo, played the way the robot's firmware runs them (pure animation).
 
-  The firmware (ESP32-S3 + PCA9685) moves every joint with a smoothstep ease from where it is to a target, in
+  The firmware (ESP32 + PCA9685) moves every joint with a smoothstep ease from where it is to a target, in
   timed phases. Each demo here is the same list of phases, with the same angles and durations:
     Reload  r  hips, then femurs, then tibias of A+B (600 ms each, 300 ms apart), wait 1.5 s, then C+D:
                the legs fold back to HOME and the body settles on its bottom plate

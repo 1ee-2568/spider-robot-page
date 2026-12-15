@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Spider Robot：ESP32-S3 四足蜘蛛機器人</title>
+<title>Spider Robot：ESP32 四足蜘蛛機器人</title>
 <meta name="description" content="12 顆 SG90 舵機、PCA9685 驅動板與兩顆 18650 電池組成的 3D 列印四足機器人，附可旋轉的 3D 模型與零件說明。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Spider Robot：ESP32-S3 四足蜘蛛機器人">
-<meta property="og:description" content="3D 列印四足機器人：ESP32-S3、PCA9685、12 顆 SG90、18650。">
+<meta property="og:title" content="Spider Robot：ESP32 四足蜘蛛機器人">
+<meta property="og:description" content="3D 列印四足機器人：ESP32、PCA9685、12 顆 SG90、18650。">
 <meta property="og:image" content="https://tasterossa3552980-sketch.github.io/spider-robot-page/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="assets/site/site.css?v=20261215b">
+<link rel="stylesheet" href="assets/site/site.css?v=20261215d">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -71,7 +71,7 @@
           <div class="wrap grid">
             <a class="menu-card span-3" href="#parts">
               <div class="panel"><img class="frame__img" src="assets/img/part-esp32-board-500.webp" alt="ESP32 開發板" data-i18n-alt="altEsp" width="500" height="375"></div>
-              <span class="t-card">ESP32-S3 DevKit</span>
+              <span class="t-card">ESP32-S1 DevKit</span>
               <span class="t-small muted" data-i18n="menuEsp">主控與步態計算</span>
             </a>
             <a class="menu-card span-3" href="#parts">
@@ -118,8 +118,8 @@
     </div>
     <div class="wrap"><div class="hero-text hero-ascii__text">
       <h1 id="hero-h" data-enter-whole>Spider<br>Robot</h1>
-      <p class="hero-ascii__kind" data-i18n="kind">ESP32-S3 四足蜘蛛機器人</p>
-      <p class="hero__lead" data-i18n="lead">四條腿、12 顆 SG90 舵機，由 ESP32-S3 透過 PCA9685 驅動，兩顆 18650 電池供電，機身全部 3D 列印。</p>
+      <p class="hero-ascii__kind" data-i18n="kind">ESP32 四足蜘蛛機器人</p>
+      <p class="hero__lead" data-i18n="lead">四條腿、12 顆 SG90 舵機，由 ESP32 透過 PCA9685 驅動，兩顆 18650 電池供電，機身全部 3D 列印。</p>
       <div class="btn-row">
         <a class="btn btn--primary" href="#model"><span data-i18n="cta">查看 3D 模型</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
         <a class="btn btn--secondary" href="#parts"><span data-i18n="cta2">看材料清單</span></a>
@@ -179,13 +179,13 @@
         <h2 id="parts-h" data-i18n="partsH">主要零件 -<span class="muted">主控、驅動、舵機、電池</span></h2>
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
-            <h3>ESP32-S3 DevKit</h3>
-            <p data-i18n="espP">主控板：計算步態，把關節角度換成 PWM 脈寬，再經 I²C 設定 PCA9685。雙核心最高 240 MHz，內建 Wi-Fi 與藍牙 5 LE。</p>
-            <figure class="mo-pc__visual"><img src="assets/img/part-esp32-board.webp" width="1000" height="750" alt="ESP32 開發板" data-i18n-alt="altEsp" loading="lazy" data-source="client" data-subject="ESP32-S3 DevKit"></figure>
+            <h3>ESP32-S1 DevKit</h3>
+            <p data-i18n="espP">主控板：計算步態，把關節角度換成 PWM 脈寬，再經 I²C 設定 PCA9685。雙核心最高 240 MHz，內建 Wi-Fi 與藍牙 4.2。</p>
+            <figure class="mo-pc__visual"><img src="assets/img/part-esp32-board.webp" width="1000" height="750" alt="ESP32 開發板" data-i18n-alt="altEsp" loading="lazy" data-source="client" data-subject="ESP32-S1 DevKit"></figure>
           </li>
           <li class="mo-pc__step">
             <h3>PCA9685</h3>
-            <p data-i18n="pcaP">16 通道、12-bit 的 PWM 驅動板，用其中 12 路驅動舵機，ESP32-S3 只需要兩條 I²C 線。</p>
+            <p data-i18n="pcaP">16 通道、12-bit 的 PWM 驅動板，用其中 12 路驅動舵機，ESP32 只需要兩條 I²C 線。</p>
             <figure class="mo-pc__visual"><img src="assets/img/part-pca9685.webp" width="1000" height="750" alt="PCA9685 16 通道舵機驅動板" data-i18n-alt="altPca" loading="lazy" data-source="client" data-subject="PCA9685 board"></figure>
           </li>
           <li class="mo-pc__step">
@@ -212,18 +212,18 @@
       </div>
       <div class="grid grid--top fill wiring">
         <ul class="rows span-6">
-          <li><span class="rows__name">I²C</span><p data-i18n="wI2c">ESP32-S3 的 SDA、SCL 接到 PCA9685，由它產生 12 路舵機訊號。</p></li>
+          <li><span class="rows__name">I²C</span><p data-i18n="wI2c">ESP32 的 SDA、SCL 接到 PCA9685，由它產生 12 路舵機訊號。</p></li>
           <li><span class="rows__name">PWM</span><p data-i18n="wPwm">每腳 3 個通道，共 12 路；脈寬 600–2300 µs 對應 0–180°。</p></li>
           <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">兩顆 18650 串聯（7.4 V）經降壓模組穩壓，接到 PCA9685 的 V+ 端子供電給舵機；所有電路共地。</p></li>
         </ul>
         <div class="panel span-6 start-7 wiring__panel" data-dg-still>
-          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","curve":"curve","alt":"ESP32-S3 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32-S3","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前腿","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"右前腿","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"左後腿","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"右後腿","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
-          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","curve":"curve","alt":"The ESP32-S3 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32-S3","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"Front left","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"Front right","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"Rear left","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"Rear right","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
+          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","curve":"curve","alt":"ESP32 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前腿","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"右前腿","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"左後腿","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"右後腿","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
+          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","curve":"curve","alt":"The ESP32 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"Front left","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"Front right","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"Rear left","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"Rear right","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
         </div>
         <!-- a phone gets the same diagram, kept horizontal with pill labels, short names so it fits 342px -->
         <div class="panel wiring__panel wiring__panel--phone" data-dg-still>
-          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"ESP32-S3 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32-S3","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前","meta":"12–14","kindCompact":"pill","done":true},{"label":"右前","meta":"8–10","kindCompact":"pill","done":true},{"label":"左後","meta":"4–6","kindCompact":"pill","done":true},{"label":"右後","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
-          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"The ESP32-S3 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32-S3","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"FL","meta":"12–14","kindCompact":"pill","done":true},{"label":"FR","meta":"8–10","kindCompact":"pill","done":true},{"label":"RL","meta":"4–6","kindCompact":"pill","done":true},{"label":"RR","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
+          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"ESP32 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前","meta":"12–14","kindCompact":"pill","done":true},{"label":"右前","meta":"8–10","kindCompact":"pill","done":true},{"label":"左後","meta":"4–6","kindCompact":"pill","done":true},{"label":"右後","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
+          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"The ESP32 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"FL","meta":"12–14","kindCompact":"pill","done":true},{"label":"FR","meta":"8–10","kindCompact":"pill","done":true},{"label":"RL","meta":"4–6","kindCompact":"pill","done":true},{"label":"RR","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
         </div>
       </div>
     </div>
@@ -243,7 +243,7 @@
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Spider Robot</a>
-          <p class="footer__lede" data-i18n="lede">3D 列印的 ESP32-S3 四足機器人。</p>
+          <p class="footer__lede" data-i18n="lede">3D 列印的 ESP32 四足機器人。</p>
         </div>
         <div class="span-2 footer__col"><h3 data-i18n="navModel">模型</h3><ul><li><a href="#model" data-i18n="fModel">3D 檢視</a></li></ul></div>
         <div class="span-2 footer__col"><h3 data-i18n="navParts">材料</h3><ul><li><a href="#parts" data-i18n="fParts">零件規格</a></li></ul></div>
@@ -261,7 +261,7 @@
 
 <!-- i18n: a classic script, so it rewrites the words before the modules below (motion.js splits the h1) -->
 <script src="assets/site/scroll-keep.js?v=20261214o"></script>
-<script src="assets/site/i18n.js?v=20261215c"></script>
+<script src="assets/site/i18n.js?v=20261215d"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
