@@ -24,7 +24,6 @@
     submenu: 'Open the parts menu',
     cta: 'View the 3D model',
     navCta: 'Other projects',
-    close: 'Close',
     cta2: 'See the parts list',
     kind: 'A quadruped spider robot on ESP32',
     down: 'Scroll down to the 3D model',
