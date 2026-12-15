@@ -29,7 +29,10 @@
   const kind = nav ? nav.type : 'navigate';
   if (location.hash && kind === 'navigate') return;          // a shared link to a section: let the browser jump there
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  const top = () => scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  // once the visitor has moved the page (a slow load), it is theirs: no more pulling back to the top
+  let moved = false;
+  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { moved = true; }, { passive: true, once: true });
+  const top = () => { if (!moved) scrollTo({ top: 0, left: 0, behavior: 'instant' }); };
   top();
   addEventListener('DOMContentLoaded', top, { once: true });
   addEventListener('load', () => requestAnimationFrame(top), { once: true });

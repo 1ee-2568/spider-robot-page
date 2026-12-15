@@ -25,6 +25,9 @@
     cta: 'View the 3D model',
     navCta: 'Other projects',
     cta2: 'See the parts list',
+    pjTens: 'TENS - wiring test log',
+    pjTensP: 'An NE555 pulse oscillator on a breadboard',
+    pjRobotP: 'A quadruped spider robot on ESP32',
     kind: 'A quadruped spider robot on ESP32',
     down: 'Scroll down to the 3D model',
     lead: 'Four legs and 12 SG90 servos, driven by an ESP32 through a PCA9685 board and powered by two 18650 cells. Every frame part is 3D printed.',
@@ -81,8 +84,11 @@
     title: 'Spider Robot: a quadruped spider robot on ESP32',
     desc: 'A 3D-printed quadruped with 12 SG90 servos, a PCA9685 driver and two 18650 cells, with a 3D model you can turn and notes on every part.',
   };
+  // another page adds or overrides words: window.I18N_PAGE = { en: {...}, html: ['keyWithMarkup'] }
+  const PAGE = window.I18N_PAGE || {};
+  Object.assign(EN, PAGE.en || {});
   const ZH_EXTRA = { pause: '暫停動畫', play: '播放動畫', submenu: '展開材料選單', loading: '模型載入中', loaded: '正在顯示：', failed: '模型沒有載入成功，請再試一次。' };
-  const HTML_KEYS = new Set(['modelH', 'demoH', 'partsH', 'wiringH']);
+  const HTML_KEYS = new Set(['modelH', 'demoH', 'partsH', 'wiringH', ...(PAGE.html || [])]);
 
   const html = document.documentElement;
   const ZH = { title: document.title, desc: '' };

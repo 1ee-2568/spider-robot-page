@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="assets/site/site.css?v=20261215g">
+<link rel="stylesheet" href="assets/site/site.css?v=20261215h">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -259,22 +259,28 @@
   </div>
 </footer>
 
-<!-- SIDE PANEL: opened by the bar's button; empty for now, its content goes into .side-panel__body -->
+<!-- SIDE PANEL: opened by the bar's button; one .project link per project in .side-panel__body -->
 <div class="side-panel-clip">
   <aside class="side-panel" id="side-panel" aria-label="其他專案" data-i18n-aria="navCta" inert>
-    <div class="side-panel__body"></div>
+    <div class="side-panel__body">
+      <a class="project" href="tens/">
+        <span class="project__pic"><img src="assets/tens/img/tens-iso-500.webp" width="500" height="313" alt="" loading="lazy"></span>
+        <span class="project__name" data-i18n="pjTens">TENS-接線測試紀錄</span>
+        <span class="project__kind" data-i18n="pjTensP">麵包板上的 NE555 脈衝振盪電路</span>
+      </a>
+    </div>
   </aside>
 </div>
 
 <!-- i18n: a classic script, so it rewrites the words before the modules below (motion.js splits the h1) -->
-<script src="assets/site/scroll-keep.js?v=20261214o"></script>
-<script src="assets/site/i18n.js?v=20261215g"></script>
+<script src="assets/site/scroll-keep.js?v=20261215h"></script>
+<script src="assets/site/i18n.js?v=20261215h"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js"></script>
-<script type="module" src="assets/site/hero-ascii.js?v=20261214f"></script>
-<script type="module" src="assets/site/viewer.js?v=20261215a"></script>
+<script type="module" src="assets/site/hero-ascii.js?v=20261215h"></script>
+<script type="module" src="assets/site/viewer.js?v=20261215h"></script>
 <script type="module" src="assets/site/demo.js?v=20261215a"></script>
 <script type="module" src="assets/site/side-panel.js?v=20261215g"></script>
 </body>

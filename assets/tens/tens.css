@@ -1,0 +1,45 @@
+/* The TENS page: the robot page's CSS (site.css) with oscilloscope teal (#22d3c5) for orange, plus its own pieces:
+   the two-size title, the schematic and the build log. */
+.hero--ascii h1 .tens-sub { display: block; margin-top: .22em; font: 500 .4em/1.15 var(--font-display); letter-spacing: 0; }
+:root[data-lang="en"] .hero--ascii h1 .tens-sub { letter-spacing: -.03em; }
+#parts .mo-pc__visual { background: radial-gradient(closest-side, rgb(255 255 255 / .06), rgb(34 211 197 / .035) 55%, transparent) no-repeat center / 80% 84%; }
+
+.close__media img { object-position: 50% 30%; }
+footer.closing {
+  background:
+    radial-gradient(34% 17% at 0% 108%, rgb(170 240 228 / .8) 0%, rgb(92 200 188 / .5) 45%, rgb(60 160 150 / 0) 100%),
+    radial-gradient(105% 52% at 4% 108%, rgb(20 122 116 / .85) 0%, rgb(16 92 90 / .7) 30%, rgb(18 50 52 / .55) 58%, rgb(24 25 27 / 0) 92%),
+    radial-gradient(70% 45% at 100% 108%, rgb(18 50 52 / .9) 0%, rgb(24 25 27 / 0) 80%),
+    var(--p-bg);
+}
+
+/* the schematic */
+.schem-panel { position: relative; min-width: 0; height: 100%; min-height: 420px; padding: var(--s-4); box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--p-surface); }
+.schem { position: absolute; inset: var(--s-4); display: block; width: calc(100% - 2 * var(--s-4)); height: calc(100% - 2 * var(--s-4)); }
+.schem path, .schem rect, .schem circle { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.schem__rail { stroke: #f0b39a; } .schem__gnd { stroke: #8b8e94; } .schem__wire { stroke: var(--p-accent); } .schem__part { stroke: var(--p-ink); }
+.schem .schem__ic { fill: #1b1d1f; }
+.schem .schem__part > rect:not(.schem__ic) { fill: var(--p-surface); }
+.schem .schem__dot circle { fill: var(--p-accent); stroke: none; } .schem .schem__dot--gnd circle { fill: #8b8e94; }
+.schem text { fill: var(--p-ink); font: 500 17px var(--font-mono); }
+.schem text.s, .schem__pin text { font-size: 15px; fill: var(--p-muted); } .schem__pin text.n { fill: var(--p-accent); } .schem text.ic { font-size: 24px; }
+
+/* the build log */
+main > #record { height: auto; min-height: 0; }
+.rec__photo { margin: 0; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); }
+.rec__photo img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; filter: brightness(.82) saturate(.95); }
+.rec__nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6); margin: var(--s-6) 0 0; }
+.rec__nums dt { font-size: var(--t-small); color: var(--p-muted); }
+.rec__nums dd { margin: var(--s-1) 0 0; font: 400 clamp(32px, 4vw, 52px)/1.1 var(--font-mono); letter-spacing: -.04em; color: var(--p-ink); }
+.rec__nums dd.rec__note { margin-top: var(--s-2); font: 400 var(--t-small)/1.6 var(--font-text); letter-spacing: 0; color: var(--p-muted); }
+.rec__note a { color: var(--p-ink); text-underline-offset: 3px; }
+@media (max-width: 1023px) { .schem-panel { grid-column: 1 / -1; height: auto; min-height: 0; aspect-ratio: 1; max-width: 640px; } main > #wiring { height: auto; } main > #wiring > .wrap > .wiring { flex: none; height: auto; } }
+@media (max-width: 639px) {
+  main > #wiring { min-height: 0; } .schem-panel { margin-top: var(--s-5); } .schem { inset: var(--s-2); width: calc(100% - 2 * var(--s-2)); height: calc(100% - 2 * var(--s-2)); }
+  .rec__photo img { aspect-ratio: 4 / 3; object-position: 70% 50%; }
+  .rec__nums { grid-template-columns: 1fr; gap: var(--s-5); }
+}
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  #rec-h { animation: sr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  .schem-panel { animation: sr-wipe linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+} }

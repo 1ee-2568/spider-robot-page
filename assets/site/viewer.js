@@ -15,6 +15,9 @@ const root = document.querySelector('[data-viewer]');
 const host = root?.querySelector('.viewer__canvas');
 const motionQ = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)').matches;
+// another page sets its own: data-models="../assets/tens/models/" data-whole="tens"
+const MODELS = root?.dataset.models || 'assets/models/';
+const WHOLE = root?.dataset.whole || 'robot';
 const tr = k => (window.i18n ? window.i18n.t(k) : '');
 
 async function mount() {
@@ -251,7 +254,7 @@ async function mount() {
     root.setAttribute('aria-busy', 'true');
     say(tr('loading'));
     try {
-      const obj = await load(id === 'robot' ? 'assets/models/robot.glb' : `assets/models/parts/${id}.glb`);
+      const obj = await load(id === WHOLE ? `${MODELS}${WHOLE}.glb` : `${MODELS}parts/${id}.glb`);
       if (mine !== request) return;
       commit(obj, id);
       root.classList.add('is-live');
@@ -305,7 +308,7 @@ async function mount() {
   let arrival = -1, ar = 0;
   function arrive() {
     ar = 0;
-    if (touched || motionQ.matches || currentId !== 'robot') return;
+    if (touched || motionQ.matches || currentId !== WHOLE) return;
     const r = root.getBoundingClientRect(), vh = window.innerHeight;
     const q = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.9)));
     if (q === arrival) return;
@@ -339,7 +342,7 @@ async function mount() {
     root.classList.toggle('has-walk', currentId === 'robot' && joints.length === 4 && !motionQ.matches);
   });
 
-  await show('robot');
+  await show(WHOLE);
 }
 
 if (root && host) {

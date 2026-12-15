@@ -1,0 +1,488 @@
+const root = document.querySelector('[data-demo]');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const coarse = matchMedia('(pointer: coarse)').matches;
+const param = new URLSearchParams(location.search).get('demoT');
+const frozen = param !== null && Number.isFinite(+param) ? +param : null;
+
+// All times below are circuit seconds; only the playback clock is slowed.
+const VCC = 9, R1 = 6800, R2 = 167000, C1 = 47e-9;
+const low = VCC / 3, high = 2 * low, outHigh = 7.5;
+const rcUp = (R1 + R2) * C1, rcDown = R2 * C1;
+const rise = rcUp * Math.LN2, fall = rcDown * Math.LN2, period = rise + fall;
+const teal = '#22d3c5', warm = '#fff3df';
+function sample(t) {
+  const phase = t - Math.floor(t / period) * period;
+  const on = phase < rise;
+  const volts = on ? VCC - (VCC - low) * Math.exp(-phase / rcUp)
+    : high * Math.exp(-(phase - rise) / rcDown);
+  return { on, volts, phase };
+}
+
+function scope(g, w, h, top, t, font) {
+  const left = font * 3.5, right = w - font * 1.3, bottom = h - font * 2.7;
+  const span = right - left, divisions = w < 300 ? 6 : 10;
+  const dx = span / divisions, dt = .002;
+  const y = v => bottom - v / outHigh * (bottom - top);
+  g.strokeStyle = '#ffffff17';
+  g.beginPath();
+  for (let i = 0; i <= divisions; i++) {
+    const x = left + i * dx;
+    g.moveTo(x, top); g.lineTo(x, bottom);
+  }
+  for (let i = 0; i <= 5; i++) {
+    g.moveTo(left, y(i * 1.5)); g.lineTo(right, y(i * 1.5));
+  }
+  g.stroke();
+  g.fillStyle = '#c2c5c8';
+  g.textAlign = 'right';
+  g.setLineDash([3, 4]);
+  g.strokeStyle = '#ffffff59';
+  for (const v of [low, high]) {
+    g.fillText(`${v} V`, left - font * .55, y(v));
+    g.beginPath(); g.moveTo(left, y(v)); g.lineTo(right, y(v)); g.stroke();
+  }
+  g.setLineDash([]);
+  const base = h - font * 1.2;
+  g.fillText(`${(1 / period).toFixed(1)} Hz`, right, base);
+  g.textAlign = 'left';
+  g.fillText('2 ms', left + dx + 5, base);
+  g.strokeStyle = '#a2a6aa';
+  g.beginPath();
+  g.moveTo(left, base); g.lineTo(left + dx, base);
+  for (const x of [left, left + dx]) { g.moveTo(x, base - 3); g.lineTo(x, base + 3); }
+  g.stroke();
+
+  // Right edge is now. Place switching edges analytically, even at phone resolution.
+  const start = t - divisions * dt;
+  const vc = new Path2D(), out = new Path2D();
+  const xAt = time => left + (time - start) * dx / dt;
+  out.moveTo(left, y(sample(start).on ? outHigh : 0));
+  for (let n = Math.floor(start / period); n * period <= t; n++) {
+    for (const [edge, v] of [[n * period, outHigh], [n * period + rise, 0]]) {
+      if (edge <= start || edge > t) continue;
+      out.lineTo(xAt(edge), y(outHigh - v)); out.lineTo(xAt(edge), y(v));
+    }
+  }
+  const now = sample(t);
+  out.lineTo(right, y(now.on ? outHigh : 0));
+  const steps = Math.ceil(span / 1.5);
+  for (let i = 0; i <= steps; i++) {
+    vc.lineTo(left + span * i / steps, y(sample(start + divisions * dt * i / steps).volts));
+  }
+  g.lineJoin = 'round';
+  for (const [path, color, v] of [[out, warm, now.on ? outHigh : 0], [vc, teal, now.volts]]) {
+    g.shadowColor = g.strokeStyle = g.fillStyle = color;
+    g.lineWidth = font * .15;
+    g.shadowBlur = font * .55;
+    g.stroke(path);
+    g.beginPath(); g.arc(right, y(v), font * .24, 0, Math.PI * 2); g.fill();
+  }
+}
+
+function gauge(g, w, h, volts, active, font) {
+  const x = font * 1.4, y = h - font * 1.45;
+  const length = Math.min(w - font * 7, font * 8);
+  const level = length * (volts - low) / (high - low);
+  g.lineWidth = font * .25;
+  g.lineCap = 'round';
+  g.strokeStyle = '#ffffff38';
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x + length, y); g.stroke();
+  g.fillStyle = g.strokeStyle = active ? teal : '#99b6b5';
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x + level, y); g.stroke();
+  g.beginPath(); g.arc(x + level, y, font * .27, 0, Math.PI * 2); g.fill();
+  g.fillText(`${volts.toFixed(2)} V`, x + length + font * .8, y);
+}
+async function mount() {
+  const [THREE, { GLTFLoader }] = await Promise.all([
+    import('three'), import('three/addons/loaders/GLTFLoader.js'),
+  ]);
+  const canvas = document.createElement('canvas');
+  canvas.className = 'demo__canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  root.prepend(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', stencil: false });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setScissorTest(true);
+  renderer.setClearColor(0x000000, 0);
+
+  // ---------------------------------------------------------------- the viewer's matcap look
+  const matcap = (() => {
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1b1b1d'; g.fillRect(0, 0, N, N);
+    const body = g.createRadialGradient(N * 0.36, N * 0.32, N * 0.02, N * 0.5, N * 0.5, N * 0.5);
+    body.addColorStop(0, '#ffffff'); body.addColorStop(0.25, '#f6f4f1'); body.addColorStop(0.6, '#d2cfcb');
+    body.addColorStop(0.88, '#8a878c'); body.addColorStop(1, '#4a494f');
+    g.fillStyle = body; g.beginPath(); g.arc(N / 2, N / 2, N / 2, 0, Math.PI * 2); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const mats = new Map();
+  const matFor = color => {
+    const k = color.getHexString();
+    if (!mats.has(k)) mats.set(k, new THREE.MeshMatcapMaterial({ color: color.clone().multiplyScalar(1.3), matcap }));
+    return mats.get(k);
+  };
+  const [model, paths] = await Promise.all([
+    new GLTFLoader().loadAsync(new URL('./models/tens.glb', import.meta.url).href),
+    fetch(new URL('./models/paths.json', import.meta.url)).then(response => {
+      if (!response.ok) throw new Error(`paths.json: ${response.status}`);
+      return response.json();
+    }),
+  ]);
+  const circuit = new THREE.Scene();
+  circuit.add(model.scene);
+  const lens = circuit.getObjectByName('led_lens');
+  const lenses = [];
+  circuit.traverse(o => {
+    if (!o.isMesh) return;
+    const board = o.name === 'board' || o.parent.name === 'board';
+    o.material = matFor(board ? o.material.color.clone().multiplyScalar(.42) : o.material.color);
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+  });
+  lens.traverse(o => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    lenses.push({ material: o.material, off: o.material.color.clone() });
+  });
+  circuit.updateMatrixWorld();
+  const halo = document.createElement('canvas');
+  halo.width = halo.height = 128;
+  const ctx = halo.getContext('2d');
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, '#fffbdc'); grad.addColorStop(.21, '#ffaf6fcc'); grad.addColorStop(1, '#ff491600');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 128, 128);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(halo), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+  }));
+  new THREE.Box3().setFromObject(lens).getCenter(glow.position);
+  glow.scale.setScalar(.016);
+  circuit.add(glow);
+
+  // Fixed orthographic views let a projected overlay follow even the hidden parts
+  // of a wire. Fit the relevant components, not the full board and battery.
+  const stages = [...root.querySelectorAll('[data-demo-act]')].map(card => {
+    const act = card.dataset.demoAct;
+    const context = document.createElement('canvas').getContext('2d');
+    const map = new THREE.CanvasTexture(context.canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.generateMipmaps = false;
+    map.minFilter = THREE.LinearFilter;
+    const overlay = new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false });
+    const stage = { card, act, context, overlay };
+    if (act === 'scope') return stage;
+    const points = paths[act].map(p => new THREE.Vector3(...p));
+    if (points.length < 2) throw new Error(`Missing ${act} path`);
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .001, 1);
+    camera.position.set(act === 'charge' ? .035 : -.055, act === 'output' ? .11 : .19, .1);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    const box = new THREE.Box3();
+    const parts = act === 'output' ? ['ic555', 'led', 'R3'] : ['R2a', 'R2b', 'R2c', 'C1', act === 'charge' ? 'R1' : 'ic555'];
+    for (const name of parts) {
+      const bounds = new THREE.Box3().setFromObject(circuit.getObjectByName(name));
+      box.union(bounds.applyMatrix4(camera.matrixWorldInverse));
+    }
+    return { ...stage, camera, points, box };
+  });
+
+  // Fade the board into the CSS ground at the card edges and under the captions.
+  const mask = new THREE.ShaderMaterial({
+    uniforms: { bounds: { value: new THREE.Vector2() } },
+    vertexShader: `varying vec2 coord;
+      void main(){ coord = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+    fragmentShader: `varying vec2 coord; uniform vec2 bounds;
+      void main(){
+        float side = smoothstep(0., .16, min(coord.x, 1.-coord.x));
+        float top = smoothstep(bounds.x, bounds.x + .19, 1.-coord.y);
+        float base = smoothstep(bounds.y, bounds.y + .18, coord.y);
+        gl_FragColor = vec4(side * top * base);
+      }`,
+    transparent: true, depthWrite: false, depthTest: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcAlphaFactor,
+  });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mask);
+  function layer(material) {
+    screen.material = material;
+    renderer.render(screen, veilCam);
+  }
+
+  function board(s, w, h, top, bottom, state, active, font) {
+    const { camera, box, context: g, act } = s;
+    const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+    const unit = Math.max(size.x / (w * .72), size.y / ((h - top - bottom) * .84));
+    camera.left = center.x - unit * w / 2;
+    camera.right = center.x + unit * w / 2;
+    camera.top = center.y + unit * (h + top - bottom) / 2;
+    camera.bottom = camera.top - unit * h;
+    camera.updateProjectionMatrix();
+    glow.visible = state.on;
+    for (const { material, off } of lenses) {
+      if (state.on) material.color.setHex(0xff9d50).multiplyScalar(2);
+      else material.color.copy(off).multiplyScalar(.48);
+    }
+    renderer.render(circuit, camera);
+    mask.uniforms.bounds.value.set((top - font) / h, (bottom - font) / h);
+    layer(mask);
+
+    const path = new Path2D();
+    for (const point of s.points) {
+      const p = point.clone().project(camera);
+      path.lineTo((1 + p.x) * w / 2, (1 - p.y) * h / 2);
+    }
+    const pitch = font * 1.55;
+    const u = act === 'discharge' ? (state.phase - rise) / fall : state.phase / rise;
+    g.save();
+    g.lineCap = g.lineJoin = 'round';
+    g.lineWidth = font * .38;
+    g.strokeStyle = active ? '#062c30dd' : '#12333377';
+    g.stroke(path);
+    g.lineWidth = font * .2;
+    g.setLineDash([pitch * .36, pitch * .64]);
+    g.lineDashOffset = active ? -2 * u * pitch : 0;
+    g.strokeStyle = active ? teal : '#81bcb599';
+    if (active) { g.shadowColor = teal; g.shadowBlur = 5; }
+    g.stroke(path);
+    g.shadowBlur = 0;
+    g.globalCompositeOperation = 'destination-in';
+    const fade = g.createRadialGradient(0, 0, .58, 0, 0, 1);
+    fade.addColorStop(0, '#000'); fade.addColorStop(1, '#0000');
+    g.translate(w / 2, (h + top - bottom) / 2);
+    g.scale(w / 2, (h - top - bottom) * .6);
+    g.fillStyle = fade;
+    g.fillRect(-2, -4, 4, 8);
+    g.restore();
+  }
+  let W = 0, H = 0;
+  function resize() {
+    const r = root.getBoundingClientRect();
+    W = r.width; H = r.height;
+    // the square can be very large: keep the canvas near 2.4 million pixels at most (four live 3D views)
+    const budget = Math.sqrt(2.4e6 / Math.max(1, W * H));
+    renderer.setPixelRatio(Math.max(1, Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1, budget)));
+    renderer.setSize(W, H, false);
+    if (view.busy) view.to = view.kTo ? square() : cardRect(view.open);
+    else if (view.open) { view.rect = square(); place(); }
+  }
+  const lookAt = new THREE.Vector3();
+  function shoot(s, x, y, w, h, elapsed) {
+    const { act, context: g, overlay } = s;
+    const still = act === 'discharge' ? rise + fall / 2 : rise / 2;
+    const t = frozen !== null ? (frozen / 400) % period : motion.matches ? still : elapsed / 400;
+    const state = sample(t);
+    const active = act === 'discharge' ? !state.on : state.on;
+    const font = Math.max(11, Math.min(17, 10 + w / 135));
+    const top = Math.min(h * .55, s.header + 12);
+    const dpr = renderer.getPixelRatio();
+    const width = Math.round(w * dpr), height = Math.round(h * dpr);
+    if (g.canvas.width !== width || g.canvas.height !== height) {
+      overlay.map.dispose();
+      g.canvas.width = width; g.canvas.height = height;
+    }
+    g.setTransform(width / w, 0, 0, height / h, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.save();
+    g.font = `500 ${font}px "Geist Mono", monospace`;
+    g.textBaseline = 'middle';
+    renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+    renderer.clear();
+    renderer.autoClear = false;
+    if (act === 'scope') scope(g, w, h, top, t, font);
+    else {
+      board(s, w, h, top, act === 'output' ? font : font * 2.45, state, active, font);
+      if (act !== 'output') gauge(g, w, h, state.volts, active, font);
+    }
+    g.restore();
+    overlay.map.needsUpdate = true;
+    layer(overlay);
+    renderer.autoClear = true;
+  }
+  // a dark veil over the other demos while one is enlarged (drawn into the same canvas, so the circuits dim too)
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x0b0b0c, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+  const veilScene = new THREE.Scene(); veilScene.add(veil);
+  const veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  function draw(t) {
+    const rr = root.getBoundingClientRect();
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear();
+    for (const s of stages) {
+      const container = s === view.open ? pop : s.card;
+      const base = container.getBoundingClientRect().top;
+      s.header = Math.max(...[...container.querySelectorAll('h3, p, .demo__zoom, .demo__close')]
+        .map(el => el.getBoundingClientRect().bottom - base));
+      if (view.open && !view.busy) continue;
+      const c = s.card.getBoundingClientRect();
+      if (c.width < 2 || c.height < 2) continue;
+      const x = c.left - rr.left, y = H - (c.bottom - rr.top);
+      if (s !== view.open) shoot(s, x, y, c.width, c.height, t);
+      else { renderer.setViewport(x, y, c.width, c.height); renderer.setScissor(x, y, c.width, c.height); }
+      if (view.open && view.k > 0.001) {   // the veil, over each card only (the gaps between cards stay the page)
+        veil.material.opacity = 0.62 * view.k;
+        renderer.autoClear = false;
+        renderer.render(veilScene, veilCam);
+        renderer.autoClear = true;
+      }
+    }
+    if (view.open) {
+      const r = view.rect;                  // the square: its region is cleared (the card's ground shows) and drawn
+      if (r.w > 2 && r.h > 2) shoot(view.open, r.x, H - (r.y + r.h), r.w, r.h, t);
+    }
+  }
+
+  // ---------------------------------------------------------------- the enlarged view
+  /* A click (or Enter) on a card opens that demo over the whole square of four cards.
+     It grows out of the card it came from and shrinks back into it (spatial consistency); a click on it, the
+     cross, a click beside it or Escape closes it. The square is laid out every frame from one eased value, and the
+     3D view is drawn into the same rectangle, so the two never drift apart; a second click mid-way turns the
+     motion round from where it is. Open 420 ms, close 320 ms, cubic-bezier(0.23, 1, 0.32, 1); reduced motion: no
+     travel, it simply appears. */
+  const ease = bezier(0.23, 1, 0.32, 1);
+  const grid = root.querySelector('.demo__grid');
+  const pop = document.createElement('div');
+  pop.className = 'demo__pop'; pop.hidden = true;
+  pop.setAttribute('role', 'dialog');
+  pop.innerHTML = '<div class="demo__pop-text"><h3></h3><p></p></div><button type="button" class="demo__close">'
+    + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>';
+  root.append(pop);
+  const popText = pop.querySelector('.demo__pop-text'), closeBtn = pop.querySelector('.demo__close');
+  const view = { open: null, rect: { x: 0, y: 0, w: 0, h: 0 }, k: 0, busy: false, from: null, to: null, kFrom: 0, kTo: 0, t0: 0, dur: 0, done: null };
+  const zh = () => (document.documentElement.dataset.lang || 'zh') !== 'en';
+  function square() {                       // the enlarged demo fills the whole square of four
+    const rr = root.getBoundingClientRect(), g = grid.getBoundingClientRect();
+    return { x: g.left - rr.left, y: g.top - rr.top, w: g.width, h: g.height };
+  }
+  function cardRect(s) {
+    const rr = root.getBoundingClientRect(), c = s.card.getBoundingClientRect();
+    return { x: c.left - rr.left, y: c.top - rr.top, w: c.width, h: c.height };
+  }
+  function place() {
+    const r = view.rect;
+    pop.style.left = r.x + 'px'; pop.style.top = r.y + 'px'; pop.style.width = r.w + 'px'; pop.style.height = r.h + 'px';
+    popText.style.opacity = String(Math.max(0, Math.min(1, (view.k - 0.45) / 0.55)));
+  }
+  function labels() {
+    stages.forEach(s => {
+      const on = s === view.open && view.kTo === 1;
+      s.card.setAttribute('aria-expanded', String(on));
+      s.card.setAttribute('aria-label', s.card.querySelector('h3').textContent + (zh() ? '：放大' : ': enlarge'));
+    });
+    closeBtn.setAttribute('aria-label', zh() ? '關閉' : 'Close');
+  }
+  function go(s, opening) {
+    view.from = pop.hidden ? cardRect(s) : { ...view.rect };
+    view.to = opening ? square() : cardRect(view.open);
+    view.kFrom = view.k; view.kTo = opening ? 1 : 0;
+    if (opening) {
+      view.open = s;
+      pop.querySelector('h3').textContent = s.card.querySelector('h3').textContent;
+      pop.querySelector('p').textContent = s.card.querySelector('p')?.textContent || '';
+      pop.setAttribute('aria-label', s.card.querySelector('h3').textContent);
+      pop.hidden = false;
+      grid.classList.add('is-behind');
+    } else grid.classList.remove('is-behind');
+    labels();
+    view.t0 = performance.now(); view.dur = motion.matches ? 0 : opening ? 420 : 320; view.busy = true;
+    step(view.t0);
+    if (opening) closeBtn.focus({ preventScroll: true });
+    kick();
+  }
+  function step(now) {
+    if (!view.busy) return;
+    const u = view.dur ? Math.min(1, (now - view.t0) / view.dur) : 1, e = ease(u);
+    const a = view.from, b = view.to;
+    view.rect = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e, h: a.h + (b.h - a.h) * e };
+    view.k = view.kFrom + (view.kTo - view.kFrom) * e;
+    place();
+    if (u >= 1) {
+      view.busy = false;
+      if (view.kTo === 0) { const s = view.open; view.open = null; pop.hidden = true; labels(); s.card.focus({ preventScroll: true }); }
+    }
+  }
+  const close = () => { if (view.open && view.kTo === 1) go(view.open, false); };
+  stages.forEach(s => {
+    const c = s.card;
+    c.setAttribute('role', 'button'); c.tabIndex = 0;
+    const z = document.createElement('span');
+    z.className = 'demo__zoom'; z.setAttribute('aria-hidden', 'true');
+    z.innerHTML = '<svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    c.append(z);
+    const toggle = () => {
+      if (view.open && view.kTo === 1) { close(); return; }          // a click beside the open square closes it
+      if (view.open && view.open !== s) return;                       // still shrinking back: wait
+      if (view.open === s) { go(s, true); return; }                   // re-open mid-close: turn round
+      go(s, true);
+      // the square can be taller than the screen: bring its top (title and cross) just under the bar
+      const navH = document.querySelector('header.nav')?.getBoundingClientRect().height || 0;
+      const top = root.getBoundingClientRect().top;
+      if (top < navH || top > innerHeight * 0.3) scrollBy({ top: top - navH - 16, behavior: motion.matches ? 'auto' : 'smooth' });
+    };
+    c.addEventListener('click', toggle);
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  });
+  pop.addEventListener('click', e => {
+    if (view.open && !view.kTo && !closeBtn.contains(e.target)) go(view.open, true);
+    else close();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('i18n:changed', () => {
+    labels();
+    if (view.open) {
+      const title = view.open.card.querySelector('h3').textContent;
+      pop.setAttribute('aria-label', title);
+      pop.querySelector('h3').textContent = title;
+      pop.querySelector('p').textContent = view.open.card.querySelector('p')?.textContent || '';
+    }
+    kick();
+  });
+  labels();
+
+  let raf = 0, last = 0, elapsed = 0, visible = false, dirty = true;
+  function tick(now) {
+    raf = 0;
+    const playing = !motion.matches && frozen === null;
+    if (dirty || view.busy || now - last >= (coarse ? 33 : 25)) {
+      if (playing && last) elapsed += (now - last) / 1000;
+      last = now; dirty = false;
+      step(now);
+      draw(elapsed);
+      if (!root.classList.contains('is-live')) root.classList.add('is-live');
+    }
+    if (playing || view.busy) raf = requestAnimationFrame(tick);
+  }
+  function kick() {
+    dirty = true;
+    if (visible && !document.hidden && !raf) raf = requestAnimationFrame(tick);
+  }
+  function sync() {
+    cancelAnimationFrame(raf);
+    raf = last = 0;
+    kick();
+  }
+  new ResizeObserver(() => { resize(); kick(); }).observe(root);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(root);
+  document.addEventListener('visibilitychange', sync);
+  motion.addEventListener('change', sync);
+  document.fonts.ready.then(kick);
+  resize();
+}
+
+// cubic-bezier(x1, y1, x2, y2) as a function of progress 0..1 (Newton's method on x, as browsers do)
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = t => ((ax * t + bx) * t + cx) * t, Y = t => ((ay * t + by) * t + cy) * t, dX = t => (3 * ax * t + 2 * bx) * t + cx;
+  return x => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) { const e = X(t) - x, d = dX(t); if (Math.abs(e) < 1e-5 || Math.abs(d) < 1e-6) break; t -= e / d; }
+    if (Math.abs(X(t) - x) > 1e-3) { let lo = 0, hi = 1; t = x; for (let i = 0; i < 20; i++) { if (X(t) < x) lo = t; else hi = t; t = (lo + hi) / 2; } }
+    return Y(Math.min(1, Math.max(0, t)));
+  };
+}
+if (root) {
+  let started = false;
+  const io = new IntersectionObserver(es => {
+    if (started || !es.some(e => e.isIntersecting)) return;
+    started = true; io.disconnect();
+    mount().catch(err => { console.error('demo:', err); root.classList.add('is-fallback'); });
+  }, { rootMargin: '500px 0px' });
+  io.observe(root);
+}

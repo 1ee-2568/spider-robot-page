@@ -11,6 +11,9 @@
   Cost: one drawImage per lit cell (a glyph atlas), ~30 fps, nothing while off screen or paused.
   Reduced motion: one still frame. The <img> stays as the picture without script.
 */
+// a page may set window.HERO_ASCII = { colors, code, accent: [r,g,b], recolor: false } before this module runs
+const CFG = window.HERO_ASCII || {};
+const ACC = CFG.accent || [255, 106, 61];
 const RAMP = ' .·:-=+*/e2#';
 
 // ordered dithering: the 8x8 Bayer matrix, normalised to 0..1
@@ -20,14 +23,14 @@ const BAYER = (() => {
   return Float32Array.from(m.flat(), v => (v + 0.5) / 64);
 })();
 // the robot's colours, each as the hue it is recognised by and the deep and lit tones it is dithered in
-const DCOL = [
+const DCOL = CFG.colors || [
   { hue: [235, 110, 30], deep: [122, 44, 14], lit: [255, 138, 52] },    // printed orange
   { hue: [40, 70, 200], deep: [24, 38, 112], lit: [92, 132, 255] },     // servo blue
   { hue: [40, 150, 70], deep: [122, 44, 14], lit: [255, 138, 52] },     // the feet (green in the render), drawn in the printed orange
   { hue: [225, 220, 210], deep: [92, 90, 86], lit: [246, 240, 230] },   // white horns
 ];
 // the flowing code behind the hero: lines from the robot's own firmware (Wi-Fi details left out)
-const CODE = [
+const CODE = CFG.code || [
   'Adafruit_PWMServoDriver pwm(0x40);',
   'constexpr uint16_t SERVO_MIN_US = 600;  constexpr uint16_t SERVO_MAX_US = 2300;',
   'const uint8_t legs[4][3] = { {12, 13, 14}, {8, 9, 10}, {4, 5, 6}, {0, 1, 2} };',
@@ -109,7 +112,7 @@ export function mountHeroAscii(host) {
     const nD = Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1);
     const k = `${nW}x${nH}@${nD}|${img.currentSrc}`;
     if (!force && k === key) return false;
-    if (src !== img.currentSrc || !pic) pic = recolor(img);
+    if (src !== img.currentSrc || !pic) pic = CFG.recolor === false ? img : recolor(img);
     key = k; W = nW; H = nH; dpr = nD; src = img.currentSrc;
     const PW = Math.round(W * dpr), PH = Math.round(H * dpr);
     for (const c of [canvas, glyph, tint]) { c.width = PW; c.height = PH; }
@@ -203,7 +206,7 @@ export function mountHeroAscii(host) {
       const sx = s.getContext('2d');
       sx.clearRect(0, 0, s.width, s.height);
       sx.font = cfont; sx.textBaseline = 'middle';
-      sx.fillStyle = i % 5 === 3 ? '#ff6a3d' : '#b9bec8';
+      sx.fillStyle = i % 5 === 3 ? `rgb(${ACC})` : '#b9bec8';
       sx.fillText(line.repeat(reps), 0, s.height / 2);
       // 10 to 34 px a second; one row in four runs the other way
       const speed = (10 + ((i * 29) % 25)) * (i % 4 === 1 ? -1 : 1);
@@ -291,7 +294,7 @@ export function mountHeroAscii(host) {
       ctx.drawImage(spot, left * dpr, top * dpr);
       // and a faint warm light under it
       const halo = ctx.createRadialGradient(sp.x * dpr, sp.y * dpr, 0, sp.x * dpr, sp.y * dpr, RR * 1.3 * dpr);
-      halo.addColorStop(0, 'rgba(255,90,40,.10)'); halo.addColorStop(1, 'rgba(255,90,40,0)');
+      halo.addColorStop(0, `rgba(${ACC},.10)`); halo.addColorStop(1, `rgba(${ACC},0)`);
       ctx.globalAlpha = sp.a * keep;
       ctx.fillStyle = halo; ctx.fillRect((sp.x - RR * 1.3) * dpr, (sp.y - RR * 1.3) * dpr, RR * 2.6 * dpr, RR * 2.6 * dpr);
       ctx.globalCompositeOperation = 'source-over';
@@ -341,7 +344,7 @@ export function mountHeroAscii(host) {
     if (lit) {
       const gr = pr * cw * 1.1 * dpr, gx0 = sp.x * dpr, gy0 = sp.y * dpr;
       const warm = gctx.createRadialGradient(gx0, gy0, 0, gx0, gy0, gr);
-      warm.addColorStop(0, `rgba(255,214,190,${0.9 * sp.a})`); warm.addColorStop(0.6, `rgba(255,120,60,${0.45 * sp.a})`); warm.addColorStop(1, 'rgba(255,120,60,0)');
+      warm.addColorStop(0, `rgba(${ACC.map(v => Math.round(v + (255 - v) * 0.7))},${0.9 * sp.a})`); warm.addColorStop(0.6, `rgba(${ACC},${0.45 * sp.a})`); warm.addColorStop(1, `rgba(${ACC},0)`);
       gctx.fillStyle = warm; gctx.fillRect(gx0 - gr, gy0 - gr, gr * 2, gr * 2);
     }
     // a glow: the glyph layer shrunk to a quarter and laid back over itself, then the crisp glyphs
