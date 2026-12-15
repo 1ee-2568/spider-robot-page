@@ -71,7 +71,7 @@
     credits: 'Design and library credits',
     altHero: 'A close-up of one Spider Robot leg: the servo horn at the knee, the curved lower-leg struts and a blue SG90 servo',
     altIso: 'The assembled quadruped robot in 3D, seen from the front left',
-    altEsp: 'The ESP32-S3-DevKitC-1 board',
+    altEsp: 'The ESP32 development board',
     altPca: 'The PCA9685 16-channel servo driver board',
     altSg90: 'An SG90 micro servo with its three-wire lead',
     alt18650: 'An 18650 lithium-ion cell',
