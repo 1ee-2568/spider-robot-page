@@ -180,7 +180,9 @@ async function mount() {
     const box = new THREE.Box3().setFromObject(obj, true);
     const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     const r = Math.max(size.x, size.y, size.z) * 0.5;
-    const fit = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.35 / camera.aspect ** 0.5 : 1.05);
+    // a phone starts a step further back, so the whole robot and some ground sit in its narrow frame
+    const phone = matchMedia('(max-width: 639px)').matches;
+    const fit = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.35 / camera.aspect ** 0.5 : 1.05) * (phone ? 1.25 : 1);
     controls.target.copy(centre);
     camera.position.copy(centre).add(new THREE.Vector3(0.9, 0.62, 1.05).normalize().multiplyScalar(fit));
     controls.minDistance = fit * 0.35; controls.maxDistance = fit * 2.6;
