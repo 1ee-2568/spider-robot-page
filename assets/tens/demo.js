@@ -83,7 +83,7 @@ function scope(g, w, h, top, t, font, plain) {
   }
 }
 
-function gauge(g, w, h, volts, active, font, amps) {
+function gauge(g, w, h, volts, active, font, amps, feed) {
   const x = font * 1.4, y = h - font * 1.45;
   const length = Math.min(w - font * 7, font * 8);
   const level = length * (volts - low) / (high - low);
@@ -95,7 +95,12 @@ function gauge(g, w, h, volts, active, font, amps) {
   g.beginPath(); g.moveTo(x, y); g.lineTo(x + level, y); g.stroke();
   g.beginPath(); g.arc(x + level, y, font * .27, 0, Math.PI * 2); g.fill();
   g.fillText(`${volts.toFixed(2)} V`, x + length + font * .8, y);
-  if (w > 300) g.fillText(`${active ? Math.round(amps * 1e6) : 0} µA`, x + length + font * 5.6, y);
+  // only while this card's path is the live one: in the other half C1 and R1 carry current too, along the other path
+  if (active && w > 300) g.fillText(`C1 ${Math.round(amps * 1e6)} µA`, x + length + font * 5.8, y);
+  if (active && feed && w > font * 28) {                              // the supply current through R1, in its line's colour
+    g.fillStyle = warm;
+    g.fillText(`R1 ${(VCC / R1 * 1e3).toFixed(1)} mA`, x + length + font * 12, y);
+  }
 }
 async function mount() {
   const [THREE, { GLTFLoader }] = await Promise.all([
@@ -292,10 +297,11 @@ async function mount() {
     u.rad.value.set(w / 2, (h - top - bottom) * .6).multiplyScalar(dpr);
     if (s.supply && active) {
       stroke(s.supply, '#2a2118', .8, font * .3);
-      stroke(s.supply, warm, 1, font * .17, pitch * .5, pitch * .2, 6 * (state.phase - rise) / fall * pitch);   // a steady 1.3 mA
+      stroke(s.supply, warm, 1, font * .17, pitch * .5, pitch * .2, 9 * (state.phase - rise) / fall * pitch);   // a steady 1.3 mA
     }
-    // whole pitches per half cycle, so nothing jumps at the switch; the LED current is steady, C1's is not
-    const gone = !active ? 0 : act === 'output' ? 2 * state.phase / rise : 4 * state.moved;
+    // Whole pitches per half cycle, so nothing jumps at the switch. C1's dashes move exactly as its charge does. The
+    // three currents are far apart (about 26 uA, 1.3 mA, 5 mA), so between them speed grows with the logarithm: 4, 9, 11.
+    const gone = !active ? 0 : act === 'output' ? 11 * state.phase / rise : 4 * state.moved;
     stroke(s.path, active ? '#062c30' : '#123333', active ? .87 : .47, font * .38);
     stroke(s.path, active ? teal : '#81bcb5', active ? 1 : .6, font * .2, pitch, pitch * .36, gone * pitch);
   }
@@ -323,10 +329,11 @@ async function mount() {
     renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
     renderer.clear();
     renderer.autoClear = false;
-    const bottom = act === 'output' ? font : font * 2.45;
+    const label = act !== 'output' || w > 300;               // a phone's small output card has no words
+    const bottom = label ? font * 2.45 : font;
     if (act !== 'scope') board(s, x, y, w, h, top, bottom, state, active, font);
     // words and traces come from a 2D canvas: the whole card for the scope, only the bottom strip for a gauge
-    if (act !== 'output') {
+    if (label) {
       const tall = act === 'scope' ? h : Math.ceil(font * 2.9);
       // in motion the buffer keeps one size (no reallocation), the scope's a lighter one
       const dpr = renderer.getPixelRatio(), moving = s === view.open && view.busy, k = act === 'scope' ? .7 : dpr;
@@ -340,7 +347,10 @@ async function mount() {
       g.save();
       g.font = `500 ${font}px "Geist Mono", monospace`;
       g.textBaseline = 'middle';
-      if (act === 'scope') scope(g, w, h, top, t, font, moving); else gauge(g, w, tall, state.volts, active, font, state.amps);
+      if (act === 'scope') scope(g, w, h, top, t, font, moving); else if (act === 'output') {
+        // (7.5 V out - about 2.4 V across the LED) / 1k
+        g.fillStyle = active ? teal : '#99b6b5'; g.fillText(`LED ${active ? '≈5' : 0} mA`, font * 1.4, tall - font * 1.45);
+      } else gauge(g, w, tall, state.volts, active, font, state.amps, act === 'discharge');
       g.restore();
       overlay.map.needsUpdate = true;
       renderer.setViewport(x, y, w, tall); renderer.setScissor(x, y, w, tall);
