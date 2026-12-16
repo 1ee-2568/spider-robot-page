@@ -47,7 +47,7 @@ window.I18N_PAGE = { html: ['recH'], en: {
   closeH: 'See the board from every side', closeP: 'The schematic is rebuilt from the part values in the reference video; the 3D model follows the schematic and the photo.',
   lede: 'An NE555 wiring test on a breadboard.', fWiring: 'Schematic', fRec: 'Build log', fSrc: 'Reference video', fOther: 'Other projects', legal: 'A circuit test log, not a medical device',
   altHero: 'A close-up of the NE555 and jumper wires on the breadboard', altIso: 'The breadboard, NE555 and 9 V battery in 3D',
-  altIc: 'An NE555 timer in an 8-pin DIP package', altRes: 'Five colour-banded resistors', altCap: 'Two small capacitors', altBat: 'A 9 V battery with its clip',
+  altIc: 'An NE555 timer in an 8-pin DIP package', altRes: 'Five colour-banded resistors, left to right 6.8k, 100k, 62k, 5k and 1k ohms', altCap: 'Two small capacitors', altBat: 'A 9 V battery with its clip',
   altSchem: 'NE555 astable schematic: R1, R2 and C1 set the timing, pin 3 feeds the LED and the oscilloscope',
   altPhoto: 'The finished breadboard: blue jumper wires, banded resistors, the NE555 and the battery clip', altSide: 'A low view across the breadboard',
   title: 'TENS - wiring test log: an NE555 pulse oscillator', desc: 'An NE555 pulse oscillator on a breadboard: a 3D model to turn, its charge cycle in motion, part values, the schematic and the build log.',

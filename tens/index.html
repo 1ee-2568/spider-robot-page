@@ -50,7 +50,7 @@
 <script type="importmap">
 { "imports": { "three": "../assets/vendor/three/three.module.min.js", "three/addons/": "../assets/vendor/three/addons/" } }
 </script>
-<link rel="stylesheet" href="../assets/tens/tens.css?v=20261216d">
+<link rel="stylesheet" href="../assets/tens/tens.css?v=20261216e">
 </head>
 <body>
 <!-- the second project: the robot page's kit and layout, the accent changed from orange to oscilloscope teal.
@@ -65,22 +65,22 @@
         <div class="nav__menu">
           <div class="wrap grid">
             <a class="menu-card span-3" href="#parts">
-              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-ic555-500.webp?v=20261216d" alt="NE555 計時器 IC，8 腳 DIP 封裝" data-i18n-alt="altIc" width="500" height="375"></div>
+              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-ic555-500.webp?v=20261216e" alt="NE555 計時器 IC，8 腳 DIP 封裝" data-i18n-alt="altIc" width="500" height="375"></div>
               <span class="t-card">NE555</span>
               <span class="t-small muted" data-i18n="menuIc">產生脈衝的計時器</span>
             </a>
             <a class="menu-card span-3" href="#parts">
-              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-resistors-500.webp?v=20261216d" alt="五顆色環電阻" data-i18n-alt="altRes" width="500" height="375"></div>
+              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-resistors-500.webp?v=20261216e" alt="五顆色環電阻，由左到右是 6.8k、100k、62k、5k、1k 歐姆" data-i18n-alt="altRes" width="500" height="375"></div>
               <span class="t-card" data-i18n="resH">電阻 × 5</span>
               <span class="t-small muted" data-i18n="menuRes">決定頻率與 LED 電流</span>
             </a>
             <a class="menu-card span-3" href="#parts">
-              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-capacitors-500.webp?v=20261216d" alt="兩顆小型電容" data-i18n-alt="altCap" width="500" height="375"></div>
+              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-capacitors-500.webp?v=20261216e" alt="兩顆小型電容" data-i18n-alt="altCap" width="500" height="375"></div>
               <span class="t-card" data-i18n="capH">電容 × 2</span>
               <span class="t-small muted" data-i18n="menuCap">充放電計時與穩壓</span>
             </a>
             <a class="menu-card span-3" href="#parts">
-              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-battery-500.webp?v=20261216d" alt="9 V 方形電池與電池扣" data-i18n-alt="altBat" width="500" height="375"></div>
+              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-battery-500.webp?v=20261216e" alt="9 V 方形電池與電池扣" data-i18n-alt="altBat" width="500" height="375"></div>
               <span class="t-card" data-i18n="batH">9 V 電池</span>
               <span class="t-small muted" data-i18n="menuBat">供電給整個電路</span>
             </a>
@@ -167,27 +167,27 @@
           <li class="mo-pc__step">
             <h3>NE555</h3>
             <p data-i18n="icP">計時器 IC，接成無穩態振盪：電容電壓在 3 V 與 6 V 之間來回，3 腳跟著輸出方波。</p>
-            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-ic555.webp?v=20261216d" width="1000" height="750" alt="NE555 計時器 IC，8 腳 DIP 封裝" data-i18n-alt="altIc" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-ic555.webp?v=20261216e" width="1000" height="750" alt="NE555 計時器 IC，8 腳 DIP 封裝" data-i18n-alt="altIc" loading="lazy"></figure>
           </li>
           <li class="mo-pc__step">
             <h3 data-i18n="resH">電阻 × 5</h3>
             <p data-i18n="resP">R1 是 6.8 kΩ；R2 由 100 k、62 k、5 k 串聯成 167 kΩ，這兩組決定頻率。R3 是 1 kΩ，限制 LED 電流。</p>
-            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-resistors.webp?v=20261216d" width="1000" height="750" alt="五顆色環電阻" data-i18n-alt="altRes" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-resistors.webp?v=20261216e" width="1000" height="750" alt="五顆色環電阻，由左到右是 6.8k、100k、62k、5k、1k 歐姆" data-i18n-alt="altRes" loading="lazy"></figure>
           </li>
           <li class="mo-pc__step">
             <h3 data-i18n="capH">電容 × 2</h3>
             <p data-i18n="capP">C1 標示 473，也就是 47 nF，負責充放電計時。C2 標示 103，也就是 10 nF，穩定 5 腳的電壓。</p>
-            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-capacitors.webp?v=20261216d" width="1000" height="750" alt="兩顆小型電容" data-i18n-alt="altCap" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-capacitors.webp?v=20261216e" width="1000" height="750" alt="兩顆小型電容" data-i18n-alt="altCap" loading="lazy"></figure>
           </li>
           <li class="mo-pc__step">
             <h3>LED</h3>
             <p data-i18n="ledP">3 腳高電位時發亮，串聯 1 kΩ 的 R3 限流。一秒約閃 90 次，肉眼看起來像一直亮著。</p>
-            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-led.webp?v=20261216d" width="1000" height="750" alt="兩顆透明 LED" data-i18n-alt="altLed" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-led.webp?v=20261216e" width="1000" height="750" alt="兩顆透明 LED" data-i18n-alt="altLed" loading="lazy"></figure>
           </li>
           <li class="mo-pc__step">
             <h3 data-i18n="batH">9 V 電池</h3>
             <p data-i18n="batP">一顆 6F22 方形電池，經電池扣接到麵包板兩側的電源軌。</p>
-            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-battery.webp?v=20261216d" width="1000" height="750" alt="9 V 方形電池與電池扣" data-i18n-alt="altBat" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-battery.webp?v=20261216e" width="1000" height="750" alt="9 V 方形電池與電池扣" data-i18n-alt="altBat" loading="lazy"></figure>
           </li>
         </ol>
       </div>
@@ -275,15 +275,15 @@
   </aside>
 </div>
 
-<script src="../assets/tens/page.js?v=20261216d"></script>
-<script src="../assets/site/scroll-keep.js?v=20261216d"></script>
-<script src="../assets/site/i18n.js?v=20261216d"></script>
+<script src="../assets/tens/page.js?v=20261216e"></script>
+<script src="../assets/site/scroll-keep.js?v=20261216e"></script>
+<script src="../assets/site/i18n.js?v=20261216e"></script>
 <script type="module" src="../assets/system.js"></script>
 <script type="module" src="../assets/motion/motion.js"></script>
 <script type="module" src="../assets/layout/layout.js"></script>
-<script type="module" src="../assets/site/hero-ascii.js?v=20261216d"></script>
-<script type="module" src="../assets/site/viewer.js?v=20261216d"></script>
-<script type="module" src="../assets/tens/demo.js?v=20261216d"></script>
+<script type="module" src="../assets/site/hero-ascii.js?v=20261216e"></script>
+<script type="module" src="../assets/site/viewer.js?v=20261216e"></script>
+<script type="module" src="../assets/tens/demo.js?v=20261216e"></script>
 <script type="module" src="../assets/site/side-panel.js?v=20261215g"></script>
 </body>
 </html>
