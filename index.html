@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="assets/site/site.css?v=20261216d">
+<link rel="stylesheet" href="assets/site/site.css?v=20261216g">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -216,14 +216,14 @@
           <li><span class="rows__name">PWM</span><p data-i18n="wPwm">每腳 3 個通道，共 12 路；脈寬 600–2300 µs 對應 0–180°。</p></li>
           <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">兩顆 18650 串聯（7.4 V）經降壓模組穩壓，接到 PCA9685 的 V+ 端子供電給舵機；所有電路共地。</p></li>
         </ul>
-        <div class="panel span-6 start-7 wiring__panel" data-dg-still>
-          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","curve":"curve","alt":"ESP32 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前腿","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"右前腿","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"左後腿","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"右後腿","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
-          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","curve":"curve","alt":"The ESP32 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"Front left","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"Front right","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"Rear left","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"Rear right","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
+        <div class="panel span-6 start-7 wiring__panel">
+          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","phoneLoop":true,"hoverPlay":false,"motion":{"cycle":3.4,"rest":0.5,"lead":0},"curve":"curve","alt":"ESP32 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前腿","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"右前腿","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"左後腿","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"右後腿","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
+          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","phoneLoop":true,"hoverPlay":false,"motion":{"cycle":3.4,"rest":0.5,"lead":0},"curve":"curve","alt":"The ESP32 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"Front left","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"Front right","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"Rear left","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"Rear right","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
         </div>
         <!-- a phone gets the same diagram, kept horizontal with pill labels, short names so it fits 342px -->
-        <div class="panel wiring__panel wiring__panel--phone" data-dg-still>
-          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"ESP32 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前","meta":"12–14","kindCompact":"pill","done":true},{"label":"右前","meta":"8–10","kindCompact":"pill","done":true},{"label":"左後","meta":"4–6","kindCompact":"pill","done":true},{"label":"右後","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
-          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"The ESP32 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"FL","meta":"12–14","kindCompact":"pill","done":true},{"label":"FR","meta":"8–10","kindCompact":"pill","done":true},{"label":"RL","meta":"4–6","kindCompact":"pill","done":true},{"label":"RR","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
+        <div class="panel wiring__panel wiring__panel--phone">
+          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","phoneLoop":true,"hoverPlay":false,"motion":{"cycle":3.4,"rest":0.5,"lead":0},"orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"ESP32 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前","meta":"12–14","kindCompact":"pill","done":true},{"label":"右前","meta":"8–10","kindCompact":"pill","done":true},{"label":"左後","meta":"4–6","kindCompact":"pill","done":true},{"label":"右後","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
+          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","phoneLoop":true,"hoverPlay":false,"motion":{"cycle":3.4,"rest":0.5,"lead":0},"orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"The ESP32 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"FL","meta":"12–14","kindCompact":"pill","done":true},{"label":"FR","meta":"8–10","kindCompact":"pill","done":true},{"label":"RL","meta":"4–6","kindCompact":"pill","done":true},{"label":"RR","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
         </div>
       </div>
     </div>
@@ -278,7 +278,7 @@
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
-<script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module" src="assets/diagrams/mount.js?v=20261216g"></script>
 <script type="module" src="assets/site/hero-ascii.js?v=20261215h"></script>
 <script type="module" src="assets/site/viewer.js?v=20261215h"></script>
 <script type="module" src="assets/site/demo.js?v=20261216d"></script>

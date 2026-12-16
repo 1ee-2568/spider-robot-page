@@ -304,3 +304,5 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
 .project__name { margin-top: var(--s-3); font: 500 var(--t-card)/1.35 var(--font-text); }
 .project__kind { margin-top: var(--s-1); font-size: var(--t-small); line-height: 1.5; color: var(--p-muted); }
 @media (hover: hover) and (pointer: fine) { .project:hover .project__pic { border-color: color-mix(in oklab, var(--p-ink) 45%, transparent); } }
+/* the wiring diagram runs all the time it is on screen; like the other visuals here it carries no pause button */
+.wiring__panel .loop-pause { display: none; }

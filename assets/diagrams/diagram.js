@@ -1414,6 +1414,11 @@ class Diagram {
     const k = clamp((cycle - rest) / end0, 0.25, 1.6);
     this.F.forEach(f => { f.t0 *= k; f.dur *= k; f.hitT *= k; });
     this.T = clamp(end0 * k + rest, 2.5, 4);
+    // "motion": {"lead": 0}: no pause before the first light, so one loop runs straight into the next
+    if (mo.lead === 0 && this.F.length) {
+      const first = Math.min(...this.F.map(f => f.t0));
+      this.F.forEach(f => { f.t0 -= first; }); this.T -= first;
+    }
     this.byEdge = this.E.map(() => []);
     this.F.forEach(f => { if (f.e >= 0) this.byEdge[f.e].push(f); });
     this.stillT = this.pickStill();
