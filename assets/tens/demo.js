@@ -22,7 +22,7 @@ function sample(t) {
   return { on, volts, phase, amps, moved };
 }
 
-function scope(g, w, h, top, t, font) {
+function scope(g, w, h, top, t, font, plain) {
   const left = font * 3.5, right = w - font * 1.3, bottom = h - font * 2.7;
   const span = right - left, divisions = w < 300 ? 6 : 10;
   const dx = span / divisions, dt = .002;
@@ -77,7 +77,7 @@ function scope(g, w, h, top, t, font) {
   for (const [path, color, v] of [[out, warm, now.on ? outHigh : 0], [vc, teal, now.volts]]) {
     g.shadowColor = g.strokeStyle = g.fillStyle = color;
     g.lineWidth = font * .15;
-    g.shadowBlur = font * .55;
+    g.shadowBlur = plain ? 0 : font * .55;
     g.stroke(path);
     g.beginPath(); g.arc(right, y(v), font * .24, 0, Math.PI * 2); g.fill();
   }
@@ -164,7 +164,7 @@ async function mount() {
   glow.scale.setScalar(.016);
   circuit.add(glow);
 
-  // Fixed orthographic views let a projected overlay follow even the hidden parts
+  // Fixed orthographic views let the drawn currents follow even the hidden parts
   // of a wire. Fit the relevant components, not the full board and battery.
   const stages = [...root.querySelectorAll('[data-demo-act]')].map(card => {
     const act = card.dataset.demoAct;
@@ -189,8 +189,8 @@ async function mount() {
       box.union(bounds.applyMatrix4(camera.matrixWorldInverse));
     }
     // discharging: the supply current R1 feeds into the grounded pin 7
-    const supply = act === 'discharge' ? paths.supply.map(p => new THREE.Vector3(...p)) : null;
-    return { ...stage, camera, points, box, supply };
+    const supply = act === 'discharge' ? ribbon(paths.supply.map(p => new THREE.Vector3(...p)), camera) : null;
+    return { ...stage, camera, path: ribbon(points, camera), box, supply };
   });
 
   // Fade the board into the CSS ground at the card edges and under the captions.
@@ -214,8 +214,60 @@ async function mount() {
     renderer.render(screen, veilCam);
   }
 
-  function board(s, w, h, top, bottom, state, active, font) {
-    const { camera, box, context: g, act } = s;
+  /* The currents: each polyline is a strip of capsules drawn on the graphics card (a 2D canvas here would have to be
+     uploaded whole every frame). The views are orthographic, so lengths along the projected path are true pixels. */
+  const flowMat = new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false,
+    uniforms: { unit: { value: 1 }, hw: { value: 1 }, pitch: { value: 1 }, on: { value: 1 }, shift: { value: 0 }, soft: { value: .6 },
+      color: { value: new THREE.Vector4() }, mid: { value: new THREE.Vector2() }, rad: { value: new THREE.Vector2() } },
+    vertexShader: `attribute vec4 seg; attribute float along; attribute vec2 side;
+      uniform float unit, hw; varying vec2 p; varying vec4 s; varying float l;
+      void main(){
+        vec2 d = normalize(seg.zw - seg.xy); float r = (hw + 1.) * unit;
+        p = mix(seg.xy, seg.zw, side.x) + d * (side.x * 2. - 1.) * r + vec2(-d.y, d.x) * side.y * r;
+        s = seg; l = along; gl_Position = projectionMatrix * vec4(p, -.2, 1.);
+      }`,
+    fragmentShader: `uniform float unit, hw, pitch, on, shift, soft; uniform vec4 color; uniform vec2 mid, rad;
+      varying vec2 p; varying vec4 s; varying float l;
+      void main(){
+        vec2 ab = s.zw - s.xy; float len = length(ab), h = clamp(dot(p - s.xy, ab) / (len * len), 0., 1.);
+        float off = length(p - s.xy - h * ab) / unit;
+        float m = mod((l + h * len) / unit - shift, pitch), gap = m > on ? min(m - on, pitch - m) : 0.;
+        float a = 1. - smoothstep(hw - soft, hw + soft, length(vec2(off, gap)));
+        a *= clamp((1. - length((gl_FragCoord.xy - mid) / rad)) / .42, 0., 1.);
+        if (a <= .003) discard;
+        gl_FragColor = vec4(color.rgb, color.a * a);
+      }`,
+  });
+  const flowScene = new THREE.Scene(), flowMesh = new THREE.Mesh(new THREE.BufferGeometry(), flowMat);
+  flowMesh.frustumCulled = false; flowScene.add(flowMesh);
+  const flowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, .001, 1);
+  function ribbon(points, camera) {
+    const v = points.map(q => q.clone().applyMatrix4(camera.matrixWorldInverse)), seg = [], along = [], side = [];
+    let l = 0;
+    for (let i = 1; i < v.length; i++) {
+      const a = v[i - 1], b = v[i], d = Math.hypot(b.x - a.x, b.y - a.y);
+      if (d < 1e-7) continue;
+      for (const c of [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]) { seg.push(a.x, a.y, b.x, b.y); along.push(l); side.push(...c); }
+      l += d;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(along.length * 3), 3));
+    g.setAttribute('seg', new THREE.Float32BufferAttribute(seg, 4));
+    g.setAttribute('along', new THREE.Float32BufferAttribute(along, 1));
+    g.setAttribute('side', new THREE.Float32BufferAttribute(side, 2));
+    return g;
+  }
+  function stroke(geometry, color, alpha, width, pitch = 1, on = 1, shift = 0) {
+    const u = flowMat.uniforms;
+    u.color.value.set(...[1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255), alpha);
+    u.hw.value = width / 2; u.pitch.value = pitch; u.on.value = on; u.shift.value = shift % pitch;
+    flowMesh.geometry = geometry;
+    renderer.render(flowScene, flowCam);
+  }
+
+  function board(s, x, y, w, h, top, bottom, state, active, font) {
+    const { camera, box, act } = s;
     const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
     const unit = Math.max(size.x / (w * .72), size.y / ((h - top - bottom) * .84));
     camera.left = center.x - unit * w / 2;
@@ -232,47 +284,20 @@ async function mount() {
     mask.uniforms.bounds.value.set((top - font) / h, (bottom - font) / h);
     layer(mask);
 
-    const trace = points => {
-      const path = new Path2D();
-      for (const point of points) {
-        const p = point.clone().project(camera);
-        path.lineTo((1 + p.x) * w / 2, (1 - p.y) * h / 2);
-      }
-      return path;
-    };
-    const path = trace(s.points);
-    const pitch = font * 1.55;
-    // whole pitches per half cycle, so nothing jumps at the switch; the LED current is steady, C1's is not
-    const u = act === 'output' ? state.phase / rise : state.moved;
-    g.save();
-    g.lineCap = g.lineJoin = 'round';
+    const dpr = renderer.getPixelRatio(), pitch = font * 1.55, u = flowMat.uniforms;
+    flowCam.projectionMatrix.copy(camera.projectionMatrix);
+    flowCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    u.unit.value = unit; u.soft.value = .75 / dpr;
+    u.mid.value.set(x + w / 2, y + h - (h + top - bottom) / 2).multiplyScalar(dpr);
+    u.rad.value.set(w / 2, (h - top - bottom) * .6).multiplyScalar(dpr);
     if (s.supply && active) {
-      const feed = trace(s.supply);
-      g.lineWidth = font * .3; g.strokeStyle = '#2a2118cc'; g.stroke(feed);
-      g.lineWidth = font * .17; g.strokeStyle = warm;
-      g.setLineDash([pitch * .2, pitch * .3]);
-      g.lineDashOffset = -12 * (state.phase - rise) / fall * pitch * .5;      // a steady 1.3 mA
-      g.stroke(feed);
-      g.setLineDash([]);
+      stroke(s.supply, '#2a2118', .8, font * .3);
+      stroke(s.supply, warm, 1, font * .17, pitch * .5, pitch * .2, 6 * (state.phase - rise) / fall * pitch);   // a steady 1.3 mA
     }
-    g.lineWidth = font * .38;
-    g.strokeStyle = active ? '#062c30dd' : '#12333377';
-    g.stroke(path);
-    g.lineWidth = font * .2;
-    g.setLineDash([pitch * .36, pitch * .64]);
-    g.lineDashOffset = active ? -(act === 'output' ? 2 : 4) * u * pitch : 0;
-    g.strokeStyle = active ? teal : '#81bcb599';
-    if (active) { g.shadowColor = teal; g.shadowBlur = 5; }
-    g.stroke(path);
-    g.shadowBlur = 0;
-    g.globalCompositeOperation = 'destination-in';
-    const fade = g.createRadialGradient(0, 0, .58, 0, 0, 1);
-    fade.addColorStop(0, '#000'); fade.addColorStop(1, '#0000');
-    g.translate(w / 2, (h + top - bottom) / 2);
-    g.scale(w / 2, (h - top - bottom) * .6);
-    g.fillStyle = fade;
-    g.fillRect(-2, -4, 4, 8);
-    g.restore();
+    // whole pitches per half cycle, so nothing jumps at the switch; the LED current is steady, C1's is not
+    const gone = !active ? 0 : act === 'output' ? 2 * state.phase / rise : 4 * state.moved;
+    stroke(s.path, active ? '#062c30' : '#123333', active ? .87 : .47, font * .38);
+    stroke(s.path, active ? teal : '#81bcb5', active ? 1 : .6, font * .2, pitch, pitch * .36, gone * pitch);
   }
   let W = 0, H = 0;
   function resize() {
@@ -282,8 +307,8 @@ async function mount() {
     const budget = Math.sqrt(2.4e6 / Math.max(1, W * H));
     renderer.setPixelRatio(Math.max(1, Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1, budget)));
     renderer.setSize(W, H, false);
-    if (view.busy) view.to = view.kTo ? square() : cardRect(view.open);
-    else if (view.open) { view.rect = square(); place(); }
+    view.snap = false;
+    if (view.open) { measure(); size(); if (view.busy) view.to = view.kTo ? square() : cardRect(view.open); else view.rect = square(); place(); }
   }
   const lookAt = new THREE.Vector3();
   function shoot(s, x, y, w, h, elapsed) {
@@ -293,70 +318,85 @@ async function mount() {
     const state = sample(t);
     const active = act === 'discharge' ? !state.on : state.on;
     const font = Math.max(11, Math.min(17, 10 + w / 135));
-    const top = Math.min(h * .55, s.header + 12);
-    const dpr = renderer.getPixelRatio();
-    const width = Math.round(w * dpr), height = Math.round(h * dpr);
-    if (g.canvas.width !== width || g.canvas.height !== height) {
-      overlay.map.dispose();
-      g.canvas.width = width; g.canvas.height = height;
-    }
-    g.setTransform(width / w, 0, 0, height / h, 0, 0);
-    g.clearRect(0, 0, w, h);
-    g.save();
-    g.font = `500 ${font}px "Geist Mono", monospace`;
-    g.textBaseline = 'middle';
+    const head = s === view.open ? s.head + (view.head - s.head) * view.k : s.head;
+    const top = Math.min(h * .55, head + 12);
     renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
     renderer.clear();
     renderer.autoClear = false;
-    if (act === 'scope') scope(g, w, h, top, t, font);
-    else {
-      board(s, w, h, top, act === 'output' ? font : font * 2.45, state, active, font);
-      if (act !== 'output') gauge(g, w, h, state.volts, active, font, state.amps);
+    const bottom = act === 'output' ? font : font * 2.45;
+    if (act !== 'scope') board(s, x, y, w, h, top, bottom, state, active, font);
+    // words and traces come from a 2D canvas: the whole card for the scope, only the bottom strip for a gauge
+    if (act !== 'output') {
+      const tall = act === 'scope' ? h : Math.ceil(font * 2.9);
+      // in motion the buffer keeps one size (no reallocation), the scope's a lighter one
+      const dpr = renderer.getPixelRatio(), moving = s === view.open && view.busy, k = act === 'scope' ? .7 : dpr;
+      const width = Math.round(moving ? view.full.w * k : w * dpr), height = Math.round(moving ? (act === 'scope' ? view.full.h : 50) * k : tall * dpr);
+      if (g.canvas.width !== width || g.canvas.height !== height) {
+        overlay.map.dispose();
+        g.canvas.width = width; g.canvas.height = height;
+      }
+      g.setTransform(width / w, 0, 0, height / tall, 0, 0);
+      g.clearRect(0, 0, w, tall);
+      g.save();
+      g.font = `500 ${font}px "Geist Mono", monospace`;
+      g.textBaseline = 'middle';
+      if (act === 'scope') scope(g, w, h, top, t, font, moving); else gauge(g, w, tall, state.volts, active, font, state.amps);
+      g.restore();
+      overlay.map.needsUpdate = true;
+      renderer.setViewport(x, y, w, tall); renderer.setScissor(x, y, w, tall);
+      layer(overlay);
     }
-    g.restore();
-    overlay.map.needsUpdate = true;
-    layer(overlay);
     renderer.autoClear = true;
   }
-  // a dark veil over the other demos while one is enlarged (drawn into the same canvas, so the circuits dim too)
-  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x0b0b0c, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
-  const veilScene = new THREE.Scene(); veilScene.add(veil);
+  /* While a demo grows or shrinks only that one is drawn live. The other three are drawn once, copied to a texture
+     (the snapshot) and shown from it, darkened by a veil: one 3D view a frame instead of four. Fully open, the
+     square covers them, so they are not drawn at all. */
   const veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const snapMat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: null }, a: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+    vertexShader: 'varying vec2 p; void main(){ p = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: 'uniform sampler2D map; uniform float a; varying vec2 p; void main(){ vec4 c = texture2D(map, p); gl_FragColor = vec4(mix(c.rgb, vec3(.0435), a), mix(c.a, 1., a)); }',
+  });
+  const snapScene = new THREE.Scene(); snapScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), snapMat));
+  let snapTex = null;
+  function snapshot(t) {
+    for (const s of stages) { const c = s.at; if (s !== view.open && c.w > 2 && c.h > 2) shoot(s, c.x, H - (c.y + c.h), c.w, c.h, t); }
+    const cv = renderer.domElement;
+    if (!snapTex || snapTex.image.width !== cv.width || snapTex.image.height !== cv.height) { snapTex?.dispose(); snapTex = new THREE.FramebufferTexture(cv.width, cv.height); }
+    renderer.copyFramebufferToTexture(snapTex);
+    snapMat.uniforms.map.value = snapTex;
+    view.snap = true;
+  }
+  const wipe = () => { renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear(); };
   function draw(t) {
-    const rr = root.getBoundingClientRect();
-    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear();
-    for (const s of stages) {
-      const container = s === view.open ? pop : s.card;
-      const base = container.getBoundingClientRect().top;
-      s.header = Math.max(...[...container.querySelectorAll('h3, p, .demo__zoom, .demo__close')]
-        .map(el => el.getBoundingClientRect().bottom - base));
-      if (view.open && !view.busy) continue;
-      const c = s.card.getBoundingClientRect();
-      if (c.width < 2 || c.height < 2) continue;
-      const x = c.left - rr.left, y = H - (c.bottom - rr.top);
-      if (s !== view.open) shoot(s, x, y, c.width, c.height, t);
-      else { renderer.setViewport(x, y, c.width, c.height); renderer.setScissor(x, y, c.width, c.height); }
-      if (view.open && view.k > 0.001) {   // the veil, over each card only (the gaps between cards stay the page)
-        veil.material.opacity = 0.62 * view.k;
-        renderer.autoClear = false;
-        renderer.render(veilScene, veilCam);
-        renderer.autoClear = true;
+    if (!view.busy) measure();
+    wipe();
+    if (!view.open) {
+      for (const s of stages) { const c = s.at; if (c.w > 2 && c.h > 2) shoot(s, c.x, H - (c.y + c.h), c.w, c.h, t); }
+      return;
+    }
+    if (view.busy) {
+      // closing: the snapshot shows the moment the motion ends, so the live views take over without a jump
+      if (!view.snap) { snapshot(t + (view.kTo ? 0 : view.dur / 1000)); wipe(); }
+      snapMat.uniforms.a.value = 0.62 * view.k;
+      for (const s of stages) {                 // each card only: the gaps between cards stay the page
+        const c = s.at;
+        renderer.setViewport(0, 0, W, H); renderer.setScissor(c.x, H - (c.y + c.h), c.w, c.h);
+        renderer.autoClear = false; renderer.render(snapScene, veilCam); renderer.autoClear = true;
       }
     }
-    if (view.open) {
-      const r = view.rect;                  // the square: its region is cleared (the card's ground shows) and drawn
-      if (r.w > 2 && r.h > 2) shoot(view.open, r.x, H - (r.y + r.h), r.w, r.h, t);
-    }
+    const r = view.rect;                        // its region is cleared (the card's ground shows) and drawn
+    if (r.w > 2 && r.h > 2) shoot(view.open, r.x, H - (r.y + r.h), r.w, r.h, t);
   }
 
   // ---------------------------------------------------------------- the enlarged view
   /* A click (or Enter) on a card opens that demo over the whole square of four cards.
      It grows out of the card it came from and shrinks back into it (spatial consistency); a click on it, the
-     cross, a click beside it or Escape closes it. The square is laid out every frame from one eased value, and the
-     3D view is drawn into the same rectangle, so the two never drift apart; a second click mid-way turns the
-     motion round from where it is. Open 420 ms, close 320 ms, cubic-bezier(0.23, 1, 0.32, 1); reduced motion: no
+     cross, a click beside it or Escape closes it. One eased value a frame drives both the
+     frame's clip and the rectangle the 3D view is drawn into, so the two never drift apart; a second click mid-way turns the
+     motion round from where it is. Open 460 ms, close 360 ms, cubic-bezier(0.32, 0.72, 0, 1); reduced motion: no
      travel, it simply appears. */
-  const ease = bezier(0.23, 1, 0.32, 1);
+  const ease = bezier(0.32, 0.72, 0, 1);
   const grid = root.querySelector('.demo__grid');
   const pop = document.createElement('div');
   pop.className = 'demo__pop'; pop.hidden = true;
@@ -371,14 +411,28 @@ async function mount() {
     const rr = root.getBoundingClientRect(), g = grid.getBoundingClientRect();
     return { x: g.left - rr.left, y: g.top - rr.top, w: g.width, h: g.height };
   }
-  function cardRect(s) {
-    const rr = root.getBoundingClientRect(), c = s.card.getBoundingClientRect();
-    return { x: c.left - rr.left, y: c.top - rr.top, w: c.width, h: c.height };
+  // where everything is, read between motions only: nothing asks the browser for a layout while one runs
+  function measure() {
+    const rr = root.getBoundingClientRect();
+    for (const s of stages) { const c = s.card.getBoundingClientRect(); s.at = { x: c.left - rr.left, y: c.top - rr.top, w: c.width, h: c.height }; }
+    const bottom = el => { const b = el.getBoundingClientRect().top; return Math.max(...[...el.querySelectorAll('h3, p, .demo__zoom, .demo__close')].map(x => x.getBoundingClientRect().bottom - b)); };
+    for (const s of stages) s.head = bottom(s.card);          // the words' lower edge: the drawing starts under it
+    if (!pop.hidden) view.head = bottom(pop);
+  }
+  const cardRect = s => ({ ...s.at });
+  /* The frame is laid out once, at its full size; a clip-path opens and closes it (no layout, no text reflow).
+     Its border and shadow come in when it has settled. */
+  function size() {
+    const f = view.full = square();
+    pop.style.left = f.x + 'px'; pop.style.top = f.y + 'px'; pop.style.width = f.w + 'px'; pop.style.height = f.h + 'px';
+    view.radius = parseFloat(getComputedStyle(pop).borderTopLeftRadius) || 0;
   }
   function place() {
-    const r = view.rect;
-    pop.style.left = r.x + 'px'; pop.style.top = r.y + 'px'; pop.style.width = r.w + 'px'; pop.style.height = r.h + 'px';
-    popText.style.opacity = String(Math.max(0, Math.min(1, (view.k - 0.45) / 0.55)));
+    const r = view.rect, f = view.full, px = v => Math.max(0, v).toFixed(2) + 'px';
+    pop.style.clipPath = view.busy ? `inset(${px(r.y - f.y)} ${px(f.x + f.w - r.x - r.w)} ${px(f.y + f.h - r.y - r.h)} ${px(r.x - f.x)} round ${view.radius}px)` : 'none';
+    pop.classList.toggle('is-settled', !view.busy);
+    const o = Math.max(0, Math.min(1, (view.k - 0.55) / 0.45));
+    popText.style.opacity = closeBtn.style.opacity = String(o);
   }
   function labels() {
     stages.forEach(s => {
@@ -389,6 +443,7 @@ async function mount() {
     closeBtn.setAttribute('aria-label', zh() ? '關閉' : 'Close');
   }
   function go(s, opening) {
+    if (pop.hidden) measure();
     view.from = pop.hidden ? cardRect(s) : { ...view.rect };
     view.to = opening ? square() : cardRect(view.open);
     view.kFrom = view.k; view.kTo = opening ? 1 : 0;
@@ -398,25 +453,27 @@ async function mount() {
       pop.querySelector('p').textContent = s.card.querySelector('p')?.textContent || '';
       pop.setAttribute('aria-label', s.card.querySelector('h3').textContent);
       pop.hidden = false;
-      grid.classList.add('is-behind');
+      if (!view.k) { size(); measure(); }
+      grid.classList.add('is-behind', 'is-under');
+      stages.forEach(q => q.card.classList.remove('is-back'));
     } else grid.classList.remove('is-behind');
     labels();
-    view.t0 = performance.now(); view.dur = motion.matches ? 0 : opening ? 420 : 320; view.busy = true;
-    step(view.t0);
+    view.t0 = performance.now(); view.dur = motion.matches ? 0 : opening ? 460 : 360; view.busy = true; view.snap = false; view.frame = 0;
+    step(view.t0);                            // in place before the next paint, at the start of the motion
     if (opening) closeBtn.focus({ preventScroll: true });
     kick();
   }
   function step(now) {
     if (!view.busy) return;
-    const u = view.dur ? Math.min(1, (now - view.t0) / view.dur) : 1, e = ease(u);
+    // the clock starts on the second frame: the first one takes the snapshot and may be slow
+    if (view.frame++ === 1) view.t0 = now - 16;
+    const u = !view.dur ? 1 : view.frame < 2 ? 0 : Math.min(1, (now - view.t0) / view.dur), e = ease(u);
     const a = view.from, b = view.to;
     view.rect = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e, h: a.h + (b.h - a.h) * e };
     view.k = view.kFrom + (view.kTo - view.kFrom) * e;
+    if (u >= 1) view.busy = false;
     place();
-    if (u >= 1) {
-      view.busy = false;
-      if (view.kTo === 0) { const s = view.open; view.open = null; pop.hidden = true; labels(); s.card.focus({ preventScroll: true }); }
-    }
+    if (!view.busy && view.kTo === 0) { const s = view.open; view.open = null; pop.hidden = true; grid.classList.remove('is-under'); s.card.classList.add('is-back'); labels(); s.card.focus({ preventScroll: true }); }
   }
   const close = () => { if (view.open && view.kTo === 1) go(view.open, false); };
   stages.forEach(s => {

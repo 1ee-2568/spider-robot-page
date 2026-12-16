@@ -328,7 +328,8 @@ async function mount() {
     const budget = Math.sqrt(2.4e6 / Math.max(1, W * H));
     renderer.setPixelRatio(Math.max(1, Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1, budget)));
     renderer.setSize(W, H, false);
-    if (view.open && !view.busy) { view.rect = square(); place(); }
+    view.snap = false;
+    if (view.open) { measure(); size(); if (view.busy) view.to = view.kTo ? square() : cardRect(view.open); else view.rect = square(); place(); }
   }
   const lookAt = new THREE.Vector3();
   function shoot(s, x, y, w, h, t) {        // one stage into one rectangle of the canvas (y from the bottom)
@@ -343,40 +344,55 @@ async function mount() {
     renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
     renderer.render(s.scene, s.camera);
   }
-  // a dark veil over the other demos while one is enlarged (drawn into the same canvas, so the robots dim too)
-  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x0b0b0c, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
-  const veilScene = new THREE.Scene(); veilScene.add(veil);
+  /* While a demo grows or shrinks only that one is drawn live. The other three are drawn once, copied to a texture
+     (the snapshot) and shown from it, darkened by a veil: one 3D view a frame instead of four. Fully open, the
+     square covers them, so they are not drawn at all. */
   const veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const snapMat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: null }, a: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+    vertexShader: 'varying vec2 p; void main(){ p = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: 'uniform sampler2D map; uniform float a; varying vec2 p; void main(){ vec4 c = texture2D(map, p); gl_FragColor = vec4(mix(c.rgb, vec3(.0435), a), mix(c.a, 1., a)); }',
+  });
+  const snapScene = new THREE.Scene(); snapScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), snapMat));
+  let snapTex = null;
+  function snapshot(t) {
+    for (const s of stages) { const c = s.at; if (s !== view.open && c.w > 2 && c.h > 2) shoot(s, c.x, H - (c.y + c.h), c.w, c.h, t); }
+    const cv = renderer.domElement;
+    if (!snapTex || snapTex.image.width !== cv.width || snapTex.image.height !== cv.height) { snapTex?.dispose(); snapTex = new THREE.FramebufferTexture(cv.width, cv.height); }
+    renderer.copyFramebufferToTexture(snapTex);
+    snapMat.uniforms.map.value = snapTex;
+    view.snap = true;
+  }
+  const wipe = () => { renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear(); };
   function draw(t) {
-    const rr = root.getBoundingClientRect();
-    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear();
-    for (const s of stages) {
-      const c = s.card.getBoundingClientRect();
-      if (c.width < 2 || c.height < 2) continue;
-      const x = c.left - rr.left, y = H - (c.bottom - rr.top);
-      if (s !== view.open) shoot(s, x, y, c.width, c.height, t);
-      else { renderer.setViewport(x, y, c.width, c.height); renderer.setScissor(x, y, c.width, c.height); }
-      if (view.open && view.k > 0.001) {   // the veil, over each card only (the gaps between cards stay the page)
-        veil.material.opacity = 0.62 * view.k;
-        renderer.autoClear = false;
-        renderer.render(veilScene, veilCam);
-        renderer.autoClear = true;
+    if (!view.busy) measure();
+    wipe();
+    if (!view.open) {
+      for (const s of stages) { const c = s.at; if (c.w > 2 && c.h > 2) shoot(s, c.x, H - (c.y + c.h), c.w, c.h, t); }
+      return;
+    }
+    if (view.busy) {
+      // closing: the snapshot shows the moment the motion ends, so the live views take over without a jump
+      if (!view.snap) { snapshot(t + (view.kTo ? 0 : view.dur / 1000)); wipe(); }
+      snapMat.uniforms.a.value = 0.62 * view.k;
+      for (const s of stages) {                 // each card only: the gaps between cards stay the page
+        const c = s.at;
+        renderer.setViewport(0, 0, W, H); renderer.setScissor(c.x, H - (c.y + c.h), c.w, c.h);
+        renderer.autoClear = false; renderer.render(snapScene, veilCam); renderer.autoClear = true;
       }
     }
-    if (view.open) {
-      const r = view.rect;                  // the square: its region is cleared (the card's ground shows) and drawn
-      if (r.w > 2 && r.h > 2) shoot(view.open, r.x, H - (r.y + r.h), r.w, r.h, t);
-    }
+    const r = view.rect;                        // its region is cleared (the card's ground shows) and drawn
+    if (r.w > 2 && r.h > 2) shoot(view.open, r.x, H - (r.y + r.h), r.w, r.h, t);
   }
 
   // ---------------------------------------------------------------- the enlarged view
   /* A click (or Enter) on a card opens that demo over the whole square of four cards.
      It grows out of the card it came from and shrinks back into it (spatial consistency); a click on it, the
-     cross, a click beside it or Escape closes it. The square is laid out every frame from one eased value, and the
-     3D view is drawn into the same rectangle, so the two never drift apart; a second click mid-way turns the
-     motion round from where it is. Open 420 ms, close 320 ms, cubic-bezier(0.23, 1, 0.32, 1); reduced motion: no
+     cross, a click beside it or Escape closes it. One eased value a frame drives both the
+     frame's clip and the rectangle the 3D view is drawn into, so the two never drift apart; a second click mid-way turns the
+     motion round from where it is. Open 460 ms, close 360 ms, cubic-bezier(0.32, 0.72, 0, 1); reduced motion: no
      travel, it simply appears. */
-  const ease = bezier(0.23, 1, 0.32, 1);
+  const ease = bezier(0.32, 0.72, 0, 1);
   const grid = root.querySelector('.demo__grid');
   const pop = document.createElement('div');
   pop.className = 'demo__pop'; pop.hidden = true;
@@ -391,14 +407,25 @@ async function mount() {
     const rr = root.getBoundingClientRect(), g = grid.getBoundingClientRect();
     return { x: g.left - rr.left, y: g.top - rr.top, w: g.width, h: g.height };
   }
-  function cardRect(s) {
-    const rr = root.getBoundingClientRect(), c = s.card.getBoundingClientRect();
-    return { x: c.left - rr.left, y: c.top - rr.top, w: c.width, h: c.height };
+  // where everything is, read between motions only: nothing asks the browser for a layout while one runs
+  function measure() {
+    const rr = root.getBoundingClientRect();
+    for (const s of stages) { const c = s.card.getBoundingClientRect(); s.at = { x: c.left - rr.left, y: c.top - rr.top, w: c.width, h: c.height }; }
+  }
+  const cardRect = s => ({ ...s.at });
+  /* The frame is laid out once, at its full size; a clip-path opens and closes it (no layout, no text reflow).
+     Its border and shadow come in when it has settled. */
+  function size() {
+    const f = view.full = square();
+    pop.style.left = f.x + 'px'; pop.style.top = f.y + 'px'; pop.style.width = f.w + 'px'; pop.style.height = f.h + 'px';
+    view.radius = parseFloat(getComputedStyle(pop).borderTopLeftRadius) || 0;
   }
   function place() {
-    const r = view.rect;
-    pop.style.left = r.x + 'px'; pop.style.top = r.y + 'px'; pop.style.width = r.w + 'px'; pop.style.height = r.h + 'px';
-    popText.style.opacity = String(Math.max(0, Math.min(1, (view.k - 0.45) / 0.55)));
+    const r = view.rect, f = view.full, px = v => Math.max(0, v).toFixed(2) + 'px';
+    pop.style.clipPath = view.busy ? `inset(${px(r.y - f.y)} ${px(f.x + f.w - r.x - r.w)} ${px(f.y + f.h - r.y - r.h)} ${px(r.x - f.x)} round ${view.radius}px)` : 'none';
+    pop.classList.toggle('is-settled', !view.busy);
+    const o = Math.max(0, Math.min(1, (view.k - 0.55) / 0.45));
+    popText.style.opacity = closeBtn.style.opacity = String(o);
   }
   function labels() {
     stages.forEach(s => {
@@ -409,7 +436,8 @@ async function mount() {
     closeBtn.setAttribute('aria-label', zh() ? '關閉' : 'Close');
   }
   function go(s, opening) {
-    view.from = { ...(view.open || opening ? (pop.hidden ? cardRect(s) : view.rect) : view.rect) };
+    if (pop.hidden) measure();
+    view.from = pop.hidden ? cardRect(s) : { ...view.rect };
     view.to = opening ? square() : cardRect(view.open);
     view.kFrom = view.k; view.kTo = opening ? 1 : 0;
     if (opening) {
@@ -418,26 +446,28 @@ async function mount() {
       pop.querySelector('p').textContent = s.card.querySelector('p')?.textContent || '';
       pop.setAttribute('aria-label', s.card.querySelector('h3').textContent);
       pop.hidden = false;
-      grid.classList.add('is-behind');
+      if (!view.k) { size(); }
+      grid.classList.add('is-behind', 'is-under');
+      stages.forEach(q => q.card.classList.remove('is-back'));
     } else grid.classList.remove('is-behind');
     labels();
-    view.t0 = performance.now(); view.dur = reduced ? 0 : opening ? 420 : 320; view.busy = true;
-    step(view.t0);
+    view.t0 = performance.now(); view.dur = reduced ? 0 : opening ? 460 : 360; view.busy = true; view.snap = false; view.frame = 0;
+    step(view.t0);                            // in place before the next paint, at the start of the motion
     if (opening) closeBtn.focus({ preventScroll: true });
     if (reduced) draw(0);
     kick();
   }
   function step(now) {
     if (!view.busy) return;
-    const u = view.dur ? Math.min(1, (now - view.t0) / view.dur) : 1, e = ease(u);
+    // the clock starts on the second frame: the first one takes the snapshot and may be slow
+    if (view.frame++ === 1) view.t0 = now - 16;
+    const u = !view.dur ? 1 : view.frame < 2 ? 0 : Math.min(1, (now - view.t0) / view.dur), e = ease(u);
     const a = view.from, b = view.to;
     view.rect = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e, h: a.h + (b.h - a.h) * e };
     view.k = view.kFrom + (view.kTo - view.kFrom) * e;
+    if (u >= 1) view.busy = false;
     place();
-    if (u >= 1) {
-      view.busy = false;
-      if (view.kTo === 0) { const s = view.open; view.open = null; pop.hidden = true; labels(); s.card.focus({ preventScroll: true }); }
-    }
+    if (!view.busy && view.kTo === 0) { const s = view.open; view.open = null; pop.hidden = true; grid.classList.remove('is-under'); s.card.classList.add('is-back'); labels(); s.card.focus({ preventScroll: true }); }
   }
   const close = () => { if (view.open && view.kTo === 1) go(view.open, false); };
   stages.forEach(s => {

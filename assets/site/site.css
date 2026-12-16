@@ -238,6 +238,10 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
    in step with the 3D view); the four cards step back behind it */
 .demo__card { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 300ms cubic-bezier(0.23, 1, 0.32, 1); }
 .demo__grid.is-behind .demo__card { opacity: .35; }
+/* while a demo is open or moving, the cards' own words stay under it; the card it returns to fades its words in */
+.demo__grid.is-under { position: relative; z-index: 0; }
+@media (prefers-reduced-motion: no-preference) { .demo__card.is-back > :is(h3, p, .demo__zoom) { animation: demo-back 200ms ease both; } }
+@keyframes demo-back { from { opacity: 0; } }
 .demo__zoom {
   position: absolute; z-index: 2; top: var(--s-2); right: var(--s-2); display: grid; place-items: center;
   width: 32px; height: 32px; border-radius: 50%; color: var(--p-ink);
@@ -251,10 +255,12 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
 .demo__canvas { z-index: 2; }
 .demo__pop {
   position: absolute; z-index: 1; box-sizing: border-box; overflow: hidden; cursor: zoom-out;
-  padding: var(--s-5); border-radius: var(--r-lg); border: 1px solid color-mix(in oklab, var(--p-ink) 18%, transparent);
-  background: radial-gradient(70% 70% at 50% 62%, #2a2c31, var(--p-surface) 75%);
-  box-shadow: 0 24px 64px rgb(0 0 0 / .5);
+  padding: var(--s-5); border-radius: var(--r-lg); border: 1px solid transparent;
+  background: radial-gradient(70% 70% at 50% 62%, #2a2c31, var(--p-surface) 75%) border-box;
 }
+/* in motion demo.js clips it; the border and the shadow (costly to repaint) come in once it has settled */
+.demo__pop.is-settled { border-color: color-mix(in oklab, var(--p-ink) 18%, transparent); box-shadow: 0 24px 64px rgb(0 0 0 / .5); transition: border-color 200ms ease, box-shadow 200ms ease; }
+.demo__pop:not(.is-settled) { will-change: clip-path; }
 .demo__pop[hidden] { display: none; }
 .demo__pop h3 { margin: 0; font: 500 var(--t-card)/1.2 var(--font-mono); letter-spacing: -0.01em; }
 .demo__pop p { margin: var(--s-1) 0 0; font-size: var(--t-small); color: var(--p-muted); max-width: 32ch; }
