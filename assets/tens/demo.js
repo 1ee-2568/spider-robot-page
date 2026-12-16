@@ -15,7 +15,11 @@ function sample(t) {
   const on = phase < rise;
   const volts = on ? VCC - (VCC - low) * Math.exp(-phase / rcUp)
     : high * Math.exp(-(phase - rise) / rcDown);
-  return { on, volts, phase };
+  // C1's current, and the share of this half's charge that has already moved (the dashes advance by that share,
+  // so they run fast at first and at half the speed by the end, as the real current does)
+  const amps = on ? (VCC - volts) / (R1 + R2) : volts / R2;
+  const moved = on ? (volts - low) / (high - low) : (high - volts) / (high - low);
+  return { on, volts, phase, amps, moved };
 }
 
 function scope(g, w, h, top, t, font) {
@@ -79,7 +83,7 @@ function scope(g, w, h, top, t, font) {
   }
 }
 
-function gauge(g, w, h, volts, active, font) {
+function gauge(g, w, h, volts, active, font, amps) {
   const x = font * 1.4, y = h - font * 1.45;
   const length = Math.min(w - font * 7, font * 8);
   const level = length * (volts - low) / (high - low);
@@ -91,6 +95,7 @@ function gauge(g, w, h, volts, active, font) {
   g.beginPath(); g.moveTo(x, y); g.lineTo(x + level, y); g.stroke();
   g.beginPath(); g.arc(x + level, y, font * .27, 0, Math.PI * 2); g.fill();
   g.fillText(`${volts.toFixed(2)} V`, x + length + font * .8, y);
+  if (w > 300) g.fillText(`${active ? Math.round(amps * 1e6) : 0} µA`, x + length + font * 5.6, y);
 }
 async function mount() {
   const [THREE, { GLTFLoader }] = await Promise.all([
@@ -178,12 +183,14 @@ async function mount() {
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
     const box = new THREE.Box3();
-    const parts = act === 'output' ? ['ic555', 'led', 'R3'] : ['R2a', 'R2b', 'R2c', 'C1', act === 'charge' ? 'R1' : 'ic555'];
+    const parts = act === 'output' ? ['ic555', 'led', 'R3'] : ['R1', 'R2a', 'R2b', 'R2c', 'C1', ...(act === 'charge' ? [] : ['ic555'])];
     for (const name of parts) {
       const bounds = new THREE.Box3().setFromObject(circuit.getObjectByName(name));
       box.union(bounds.applyMatrix4(camera.matrixWorldInverse));
     }
-    return { ...stage, camera, points, box };
+    // discharging: the supply current R1 feeds into the grounded pin 7
+    const supply = act === 'discharge' ? paths.supply.map(p => new THREE.Vector3(...p)) : null;
+    return { ...stage, camera, points, box, supply };
   });
 
   // Fade the board into the CSS ground at the card edges and under the captions.
@@ -225,21 +232,35 @@ async function mount() {
     mask.uniforms.bounds.value.set((top - font) / h, (bottom - font) / h);
     layer(mask);
 
-    const path = new Path2D();
-    for (const point of s.points) {
-      const p = point.clone().project(camera);
-      path.lineTo((1 + p.x) * w / 2, (1 - p.y) * h / 2);
-    }
+    const trace = points => {
+      const path = new Path2D();
+      for (const point of points) {
+        const p = point.clone().project(camera);
+        path.lineTo((1 + p.x) * w / 2, (1 - p.y) * h / 2);
+      }
+      return path;
+    };
+    const path = trace(s.points);
     const pitch = font * 1.55;
-    const u = act === 'discharge' ? (state.phase - rise) / fall : state.phase / rise;
+    // whole pitches per half cycle, so nothing jumps at the switch; the LED current is steady, C1's is not
+    const u = act === 'output' ? state.phase / rise : state.moved;
     g.save();
     g.lineCap = g.lineJoin = 'round';
+    if (s.supply && active) {
+      const feed = trace(s.supply);
+      g.lineWidth = font * .3; g.strokeStyle = '#2a2118cc'; g.stroke(feed);
+      g.lineWidth = font * .17; g.strokeStyle = warm;
+      g.setLineDash([pitch * .2, pitch * .3]);
+      g.lineDashOffset = -12 * (state.phase - rise) / fall * pitch * .5;      // a steady 1.3 mA
+      g.stroke(feed);
+      g.setLineDash([]);
+    }
     g.lineWidth = font * .38;
     g.strokeStyle = active ? '#062c30dd' : '#12333377';
     g.stroke(path);
     g.lineWidth = font * .2;
     g.setLineDash([pitch * .36, pitch * .64]);
-    g.lineDashOffset = active ? -2 * u * pitch : 0;
+    g.lineDashOffset = active ? -(act === 'output' ? 2 : 4) * u * pitch : 0;
     g.strokeStyle = active ? teal : '#81bcb599';
     if (active) { g.shadowColor = teal; g.shadowBlur = 5; }
     g.stroke(path);
@@ -290,7 +311,7 @@ async function mount() {
     if (act === 'scope') scope(g, w, h, top, t, font);
     else {
       board(s, w, h, top, act === 'output' ? font : font * 2.45, state, active, font);
-      if (act !== 'output') gauge(g, w, h, state.volts, active, font);
+      if (act !== 'output') gauge(g, w, h, state.volts, active, font, state.amps);
     }
     g.restore();
     overlay.map.needsUpdate = true;
