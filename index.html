@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="assets/site/site.css?v=20261223b">
+<link rel="stylesheet" href="assets/site/site.css?v=20261223c">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -58,7 +58,7 @@
      rhythm brand-band, buttons block, mark ring, palette graphite-safety-orange (the robot is orange
      print on dark; the accent is its own colour), type geist (+ Noto Sans TC for Chinese)
      effect: the code-drawn robot in the hero (2D canvas); object: the 3D viewer in #model (one WebGL context)
-     moments: pinned-chapters in #parts (the four parts open one at a time) -->
+     moments: pinned-chapters in #parts (the five parts open one at a time) -->
 
 <header class="nav nav--split">
   <div class="wrap nav__bar">
@@ -83,6 +83,11 @@
               <div class="panel"><img class="frame__img" src="assets/img/part-sg90-500.webp" alt="SG90 微型舵機與它的三芯訊號線" data-i18n-alt="altSg90" width="500" height="375"></div>
               <span class="t-card">SG90 × 12</span>
               <span class="t-small muted" data-i18n="menuSg90">每條腿 3 顆</span>
+            </a>
+            <a class="menu-card span-3" href="#parts">
+              <div class="panel"><img class="frame__img" src="assets/img/part-mpu6050-500.webp" alt="MPU6050（GY-521）六軸感測模組" data-i18n-alt="altMpu" width="500" height="375"></div>
+              <span class="t-card">MPU6050</span>
+              <span class="t-small muted" data-i18n="menuMpu">回傳實機姿態資料</span>
             </a>
             <a class="menu-card span-3" href="#parts">
               <div class="panel"><img class="frame__img" src="assets/img/part-18650-500.webp" alt="一顆 18650 鋰離子電池" data-i18n-alt="alt18650" width="500" height="375"></div>
@@ -171,12 +176,12 @@
       </div>
     </div>
   </section>
-  <!-- PARTS: the dealt moment, pinned-chapters: the four parts open one at a time while the picture at the
+  <!-- PARTS: the dealt moment, pinned-chapters: the five parts open one at a time while the picture at the
        right changes to each (the client's own photographs; 18650: a stand-in, see the report) -->
   <section class="section" id="parts" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="parts-h">
     <div class="wrap mo-pc__grid">
       <div class="mo-pc__text">
-        <h2 id="parts-h" data-i18n="partsH">主要零件 -<span class="muted">主控、驅動、舵機、電池</span></h2>
+        <h2 id="parts-h" data-i18n="partsH">主要零件 -<span class="muted">主控、驅動、舵機、感測、電池</span></h2>
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
             <h3>ESP32-S1 DevKit</h3>
@@ -192,6 +197,11 @@
             <h3>SG90 × 12</h3>
             <p data-i18n="sgP">9 g 微型舵機，每條腿 3 顆，分別轉動髖關節、大腿和小腿，轉動範圍約 180°。</p>
             <figure class="mo-pc__visual"><img src="assets/img/part-sg90.webp" width="1000" height="750" alt="SG90 微型舵機與它的三芯訊號線" data-i18n-alt="altSg90" loading="lazy" data-source="client" data-subject="SG90 servo"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>MPU6050</h3>
+            <p data-i18n="mpuP">六軸感測模組（GY-521）：量測機身的三軸加速度與三軸角速度，經 I²C 把實機資料回傳給 ESP32，與 PCA9685 共用同兩條線。</p>
+            <figure class="mo-pc__visual"><img src="assets/img/part-mpu6050.webp" width="1000" height="750" alt="MPU6050（GY-521）六軸感測模組" data-i18n-alt="altMpu" loading="lazy" data-source="client" data-subject="MPU6050 board"></figure>
           </li>
           <li class="mo-pc__step">
             <h3 data-i18n="batH">18650 鋰電池 × 2</h3>
@@ -269,7 +279,7 @@
 
 <!-- i18n: a classic script, so it rewrites the words before the modules below (motion.js splits the h1) -->
 <script src="assets/site/scroll-keep.js?v=20261215h"></script>
-<script src="assets/site/i18n.js?v=20261223a"></script>
+<script src="assets/site/i18n.js?v=20261223c"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
