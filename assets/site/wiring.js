@@ -1,5 +1,5 @@
 /*
-  wiring.js: the robot's wiring, drawn in code from the owner's schematic (spider_mpu6050/接線圖): a 5 V adapter,
+  wiring.js: the robot's wiring, drawn in code from the owner's schematic (spider_mpu6050/接線圖): two 18650 cells through a Mini560 (5 V),
   the ESP32 DevKit V1, the PCA9685 and the MPU6050 on one I²C bus, twelve SG90s on four legs.
   Two layouts of the same circuit: wide (as the schematic) and a narrow one for phones. Every wire has a
   ground-coloured halo under it, so a wire laid later reads as passing over the one before; dots mark joints.
@@ -19,7 +19,8 @@ function wide() {
   return {
     vb: [-14, 50, 1534, 746], fs: { title: 27, sub: 15.5, pin: 17, ch: 16, leg: 20 },
     boxes: [
-      { id: 'psu', x: 55, y: 100, w: 255, h: 155, cls: 'psu', title: T('5V 變壓器', '5 V adapter'), sub: 'DC 5V' },
+      { id: 'bat', x: 55, y: 60, w: 255, h: 66, cls: 'bat', title: '18650 × 2', tag: T('串聯', 'series') },
+      { id: 'psu', x: 55, y: 164, w: 255, h: 134, cls: 'psu', title: 'Mini560', sub: T('降壓 7.4V → 5V', 'buck, 7.4 V → 5 V') },
       { id: 'esp', x: 55, y: 330, w: 255, h: 340, title: 'ESP32', sub: 'DevKit V1' },
       { id: 'pca', x: 700, y: 60, w: 320, h: 405, title: 'PCA9685', tag: 'I²C 0x40' },
       { id: 'mpu', x: 700, y: 515, w: 320, h: 270, title: 'MPU6050', tag: 'I²C 0x68', sub: T('GY-521，內建 3.3V 穩壓', 'GY-521, 3.3 V regulator on board') },
@@ -28,7 +29,7 @@ function wide() {
     block: { x: 700, y: 122, w: 82, h: 96 },
     horizon: [858, 672, 46], gait: [76, 452, 84, 52], outs: [812, 290, 25],
     labels: [
-      [292, 145, '+5V', 'r', 'v5'], [74, 220, 'GND', 'l'],
+      [142, 145, '7.4V', 'l', 'bat'], [247, 145, 'GND', 'l', 'muted'], [296, 202, '+5V', 'r', 'v5'], [70, 270, 'GND', 'l'],
       [300, 380, 'VIN', 'r'], [300, 430, '3V3', 'r'], [300, 490, 'GPIO21 (SDA)', 'r'], [300, 550, 'GPIO22 (SCL)', 'r'], [70, 620, 'GND', 'l'],
       [714, 145, 'V+', 'l', 'on'], [714, 195, 'GND', 'l', 'on'], [800, 158, T('舵機電源', 'Servo power'), 'l', 'muted s'], [800, 184, T('螺絲端子', 'screw terminal'), 'l', 'muted s'],
       [714, 250, 'VCC', 'l'], [775, 250, T('邏輯電源', 'logic'), 'l', 'muted s'], [714, 320, 'SDA', 'l'], [714, 380, 'SCL', 'l'],
@@ -40,9 +41,10 @@ function wide() {
     ],
     legs: legs.map(([, , , y, ch], i) => ({ y, ch, x: 1160, w: 350, i })),
     wires: [
-      ['v5', [[310, 145], [365, 145], [700, 145]]], ['v5', [[365, 145], [365, 380], [310, 380]]], ['v5', [[365, 380], [365, 610], [700, 610]]],
+      ['bat', [[130, 126], [130, 164]]], ['gnd', [[235, 126], [235, 164]]],
+      ['v5', [[310, 202], [365, 202], [365, 145], [700, 145]]], ['v5', [[365, 202], [365, 380], [310, 380]]], ['v5', [[365, 380], [365, 610], [700, 610]]],
       ['v3', [[310, 430], [430, 430], [430, 250], [700, 250]]],
-      ['gnd', [[55, 220], [12, 220], [12, 236]]], ['gnd', [[55, 620], [12, 620], [12, 636]]], ['gnd', [[700, 195], [650, 195], [650, 211]]],
+      ['gnd', [[55, 270], [12, 270], [12, 286]]], ['gnd', [[55, 620], [12, 620], [12, 636]]], ['gnd', [[700, 195], [650, 195], [650, 211]]],
       ['gnd', [[1020, 600], [1105, 600], [1105, 656]]], ['gnd', [[1020, 640], [1105, 640]]],
       ['nc', [[1020, 680], [1046, 680]]], ['nc', [[1020, 720], [1046, 720]]], ['nc', [[1020, 760], [1046, 760]]],
       ['sda', [[310, 490], [510, 490], [510, 320], [700, 320]]], ['sda', [[510, 490], [510, 670], [700, 670]]],
@@ -50,11 +52,11 @@ function wide() {
       ['pwm', [[1020, 155], [1160, 155]], 0], ['pwm', [[1020, 235], [1120, 235], [1120, 335], [1160, 335]], 1],
       ['pwm', [[1020, 325], [1080, 325], [1080, 515], [1160, 515]], 2], ['pwm', [[1020, 415], [1045, 415], [1045, 585], [1130, 585], [1130, 695], [1160, 695]], 3],
     ],
-    dots: [[365, 145, 'v5'], [365, 380, 'v5'], [510, 490, 'sda'], [590, 550, 'scl'], [1105, 640, 'gnd']],
-    grounds: [[12, 236], [12, 636], [650, 211], [1105, 656]],
+    dots: [[365, 202, 'v5'], [365, 380, 'v5'], [510, 490, 'sda'], [590, 550, 'scl'], [1105, 640, 'gnd']],
+    grounds: [[12, 286], [12, 636], [650, 211], [1105, 656]],
     routes: {
-      power: [['v5', [[310, 145], [700, 145]]], ['v5', [[310, 145], [365, 145], [365, 380], [310, 380]]],
-        ['v5', [[310, 145], [365, 145], [365, 610], [700, 610]]], ['v3', [[310, 430], [430, 430], [430, 250], [700, 250]]]],
+      power: [['bat', [[130, 126], [130, 164]]], ['v5', [[310, 202], [365, 202], [365, 145], [700, 145]]], ['v5', [[310, 202], [365, 202], [365, 380], [310, 380]]],
+        ['v5', [[310, 202], [365, 202], [365, 610], [700, 610]]], ['v3', [[310, 430], [430, 430], [430, 250], [700, 250]]]],
       sdaPca: ['sda', [[310, 490], [510, 490], [510, 320], [700, 320]]], sdaMpu: ['sda', [[310, 490], [510, 490], [510, 670], [700, 670]]],
       sclPca: ['scl', [[310, 550], [590, 550], [590, 380], [700, 380]]], sclMpu: ['scl', [[310, 550], [590, 550], [590, 730], [700, 730]]],
     },
@@ -65,9 +67,10 @@ function narrow() {
   const cards = [['A', '左前', 'Front L', 6, [12, 13, 14]], ['B', '右前', 'Front R', 92, [8, 9, 10]],
     ['C', '左後', 'Rear L', 178, [4, 5, 6]], ['D', '右後', 'Rear R', 264, [0, 1, 2]]];
   return {
-    vb: [0, 52, 352, 816], fs: { title: 14, sub: 9.5, pin: 10, ch: 10.5, leg: 11.5 },
+    vb: [0, -12, 352, 880], fs: { title: 14, sub: 9.5, pin: 10, ch: 10.5, leg: 11.5 },
     boxes: [
-      { id: 'psu', x: 6, y: 58, w: 144, h: 70, cls: 'psu', title: T('5V 變壓器', '5 V adapter'), sub: 'DC 5V' },
+      { id: 'bat', x: 6, y: -6, w: 340, h: 40, cls: 'bat', title: '18650 × 2', tag: T('串聯', 'series') },
+      { id: 'psu', x: 6, y: 58, w: 144, h: 70, cls: 'psu', title: 'Mini560', sub: '7.4V → 5V' },
       { id: 'esp', x: 6, y: 180, w: 144, h: 230, title: 'ESP32', sub: 'DevKit V1' },
       { id: 'pca', x: 206, y: 58, w: 140, h: 272, title: 'PCA9685', sub: 'I²C 0x40' },
       { id: 'mpu', x: 6, y: 470, w: 144, h: 170, title: 'MPU6050', sub: 'GY-521 · I²C 0x68' },
@@ -76,7 +79,7 @@ function narrow() {
     block: { x: 206, y: 106, w: 40, h: 52 },
     horizon: [40, 594, 20], gait: [18, 268, 62, 32], outs: [276, 192, 14],
     labels: [
-      [142, 80, '+5V', 'r', 'v5'], [40, 120, 'GND', 'm', 'muted s'],
+      [46, 46, '7.4V', 'l', 'bat'], [114, 46, 'GND', 'l', 'muted s'], [142, 80, '+5V', 'r', 'v5'], [40, 120, 'GND', 'm', 'muted s'],
       [142, 252, 'VIN', 'r'], [142, 292, '3V3', 'r'], [142, 336, 'GPIO21', 'r'], [142, 350, 'SDA', 'r', 'muted s'], [142, 376, 'GPIO22', 'r'], [142, 390, 'SCL', 'r', 'muted s'], [40, 402, 'GND', 'm', 'muted s'],
       [212, 121, 'V+', 'l', 'on'], [212, 147, 'GND', 'l', 'on'], [254, 128, T('舵機', 'Servo'), 'l', 'muted s'], [254, 141, T('電源', 'power'), 'l', 'muted s'],
       [214, 189, 'VCC', 'l'], [214, 231, 'SDA', 'l'], [214, 271, 'SCL', 'l'], [214, 300, 'CH', 'l', 'pwm s'],
@@ -86,6 +89,7 @@ function narrow() {
     ],
     legs: cards.map(([, , , x, ch], i) => ({ x, y: 722, w: 80, ch, i })),
     wires: [
+      ['bat', [[40, 34], [40, 58]]], ['gnd', [[108, 34], [108, 58]]],
       ['v5', [[150, 78], [160, 78], [160, 120], [206, 120]]], ['v5', [[160, 120], [160, 250], [150, 250]]], ['v5', [[160, 250], [160, 520], [150, 520]]],
       ['v3', [[150, 290], [172, 290], [172, 186], [206, 186]]],
       ['gnd', [[40, 128], [40, 140]]], ['gnd', [[40, 410], [40, 424]]], ['gnd', [[206, 146], [196, 146], [196, 154]]],
@@ -98,7 +102,7 @@ function narrow() {
     dots: [[160, 120, 'v5'], [160, 250, 'v5'], [184, 334, 'sda'], [196, 374, 'scl'], [100, 648, 'gnd']],
     grounds: [[40, 140], [40, 424], [196, 154], [100, 656]],
     routes: {
-      power: [['v5', [[150, 78], [160, 78], [160, 120], [206, 120]]], ['v5', [[150, 78], [160, 78], [160, 250], [150, 250]]],
+      power: [['bat', [[40, 34], [40, 58]]], ['v5', [[150, 78], [160, 78], [160, 120], [206, 120]]], ['v5', [[150, 78], [160, 78], [160, 250], [150, 250]]],
         ['v5', [[150, 78], [160, 78], [160, 520], [150, 520]]], ['v3', [[150, 290], [172, 290], [172, 186], [206, 186]]]],
       sdaPca: ['sda', [[150, 334], [184, 334], [184, 228], [206, 228]]], sdaMpu: ['sda', [[150, 334], [184, 334], [184, 560], [150, 560]]],
       sclPca: ['scl', [[150, 374], [196, 374], [196, 268], [206, 268]]], sclMpu: ['scl', [[150, 374], [196, 374], [196, 600], [150, 600]]],
@@ -173,7 +177,7 @@ function draw(L, small) {
 
   // the wires first: per colour, the halos, then the lines, so a later colour reads as passing over
   const wg = el('g', {}, svg), fg = el('g', {}, svg);
-  for (const c of ['v5', 'v3', 'gnd', 'nc', 'sda', 'scl', 'pwm']) {
+  for (const c of ['bat', 'v5', 'v3', 'gnd', 'nc', 'sda', 'scl', 'pwm']) {
     const list = L.wires.filter(w => w[0] === c), g = el('g', { class: 'wf-net', 'data-net': c }, wg);
     for (const [, pts] of list) el('path', { d: d(pts, R), class: 'wf-halo' }, g);
     for (const [, pts] of list) el('path', { d: d(pts, R), class: `wf-w wf-${c}`, pathLength: 1 }, g);
@@ -187,7 +191,7 @@ function draw(L, small) {
     const leg = b.cls === 'leg', pad = small ? (leg ? 7 : 10) : 20;
     text(g, b.x + pad, b.y + (small ? (leg ? 17 : 22) : leg ? 30 : 38), b.title, `wf-t wf-t--title ${leg ? 'wf-t--leg' : ''}`);
     if (b.sub) text(g, b.x + pad, b.y + (small ? 37 : 66), b.sub, 'wf-t wf-t--sub');
-    if (b.tag) text(g, b.x + b.w - pad, b.y + (leg ? 30 : 38), b.tag, 'wf-t wf-t--sub wf-t--mono', 'end');
+    if (b.tag) text(g, b.x + b.w - pad, b.y + (small ? 22 : leg ? 30 : 38), b.tag, 'wf-t wf-t--sub wf-t--mono', 'end');
   }
   const t = L.block; el('rect', { x: t.x, y: t.y, width: t.w, height: t.h, rx: small ? 4 : 8, class: 'wf-block' }, bg);
 
@@ -339,15 +343,15 @@ function render() {
   const stage = div('wf-stage');
   stage.setAttribute('role', 'img');
   stage.setAttribute('aria-label', T(
-    '接線圖：5V 變壓器供電給 PCA9685 的舵機端子、ESP32 的 VIN 與 MPU6050；ESP32 的 3V3 供給 PCA9685 邏輯電源；GPIO21（SDA）與 GPIO22（SCL）並聯到 PCA9685 與 MPU6050；PCA9685 的 CH12–14、CH8–10、CH4–6、CH0–2 分別接左前、右前、左後、右後三顆舵機；所有接地相連。',
-    'Wiring: the 5 V adapter feeds the PCA9685 servo terminal, the ESP32 VIN and the MPU6050; the ESP32 3V3 feeds the PCA9685 logic; GPIO21 (SDA) and GPIO22 (SCL) run to both the PCA9685 and the MPU6050; PCA9685 CH12–14, CH8–10, CH4–6 and CH0–2 drive the front left, front right, rear left and rear right legs; all grounds are joined.'));
+    '接線圖：兩顆 18650 串聯成 7.4V，經 Mini560 降成 5V，供電給 PCA9685 的舵機端子、ESP32 的 VIN 與 MPU6050；ESP32 的 3V3 供給 PCA9685 邏輯電源；GPIO21（SDA）與 GPIO22（SCL）並聯到 PCA9685 與 MPU6050；PCA9685 的 CH12–14、CH8–10、CH4–6、CH0–2 分別接左前、右前、左後、右後三顆舵機；所有接地相連。',
+    'Wiring: two 18650 cells in series (7.4 V) feed the Mini560, whose 5 V output feeds the PCA9685 servo terminal, the ESP32 VIN and the MPU6050; the ESP32 3V3 feeds the PCA9685 logic; GPIO21 (SDA) and GPIO22 (SCL) run to both the PCA9685 and the MPU6050; PCA9685 CH12–14, CH8–10, CH4–6 and CH0–2 drive the front left, front right, rear left and rear right legs; all grounds are joined.'));
   stage.append(...views.map(v => v.svg));
 
   // the legend: point at a colour (or press it) and only that net stays lit
   const legend = div('wf-legend');
   let held = null;
   const show = c => { if (c) stage.dataset.focus = c; else delete stage.dataset.focus; };
-  for (const [c, s] of [['v5', '+5V'], ['v3', '3.3V'], ['gnd', 'GND'], ['sda', 'SDA'], ['scl', 'SCL'], ['pwm', T('舵機訊號', 'Servo signal')]]) {
+  for (const [c, s] of [['bat', '7.4V'], ['v5', '+5V'], ['v3', '3.3V'], ['gnd', 'GND'], ['sda', 'SDA'], ['scl', 'SCL'], ['pwm', T('舵機訊號', 'Servo signal')]]) {
     const b = div(`wf-key wf-key--${c}`, legend, 'button');
     b.type = 'button'; b.textContent = s; b.setAttribute('aria-pressed', 'false');
     b.addEventListener('pointerenter', e => e.pointerType === 'mouse' && show(c));

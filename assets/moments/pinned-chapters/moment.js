@@ -33,7 +33,8 @@ export default function (root, opts, lib) {
   if (steps.length < 2 || !frame || figures.some(f => !f)) return {};
   const homes = figures.map(f => f.parentElement);
   // the section stays exactly two screens (layout-v4.md: 1H or 2H), so the stage holds for one screen of scroll
-  const hold = 1;
+  // (more than five steps: a quarter of a screen each, so none of them flies by)
+  const hold = steps.length > 5 ? steps.length / 4 : 1;
   root.style.setProperty('--mo-hold', String(hold));
   // each step's lines in a span of their own, so a closed step can collapse to nothing (moment.css)
   steps.forEach(s => {

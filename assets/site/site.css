@@ -50,7 +50,7 @@
 }
 
 /* ------------------------------------------------------------ parts (pinned-chapters): two phone screens */
-/* the moment does not pin on a phone: the section is two screens at least and grows with its five parts, so it never
+/* the moment does not pin on a phone: the section is two screens at least and grows with its six parts, so it never
    runs into the next one */
 @media (max-width: 639px) { main > #parts[data-moment] { --hm: 2; height: auto; min-height: calc(2 * 100lvh); } }
 
@@ -182,21 +182,22 @@ html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); care
 /* from 640 to 1279px system.css lets a section's wrap grow with the section; the live stage must stay one screen
    tall, or it has nothing to stick within */
 main > #parts.is-live > .mo-pc__grid { flex: none; }
+main > #parts.is-live { height: calc((var(--mo-hold) + 1) * 100svh); min-height: 0; }
 /* ------------------------------------------------------------ parts: cut-out parts on a dark stage (no box behind them) */
 #parts .mo-pc__visuals.frame { border: 0; background: radial-gradient(60% 55% at 50% 55%, #2a2c30, transparent 72%); }
 /* a soft light behind each part lifts it off the page (a background, so the chapters' own positioning is untouched) */
 #parts .mo-pc__visual { background: radial-gradient(closest-side, rgb(255 255 255 / .06), rgb(255 106 61 / .03) 55%, transparent) no-repeat center / 80% 84%; }
 #parts .mo-pc__visual > img { object-fit: contain; filter: drop-shadow(0 24px 32px rgb(0 0 0 / .55)); }
-/* the three boards are bright product shots: dimmed toward the dark page so they sit in it */
-#parts .mo-pc__visual > img:is([data-subject="ESP32-S1 DevKit"], [data-subject="PCA9685 board"], [data-subject="MPU6050 board"]) {
+/* the four boards are bright product shots: dimmed toward the dark page so they sit in it */
+#parts .mo-pc__visual > img:is([data-subject="ESP32-S1 DevKit"], [data-subject="PCA9685 board"], [data-subject="MPU6050 board"], [data-subject="Mini560 board"]) {
   filter: brightness(.86) saturate(.88) drop-shadow(0 24px 32px rgb(0 0 0 / .55));
 }
 
-/* five cards in the parts menu: five equal columns on one row */
+/* six cards in the parts menu: six equal columns on one row */
 @media (min-width: 1024px) {
-  .nav__menu .grid:has(> .menu-card:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .nav__menu .grid:has(> .menu-card:nth-child(5)) > .menu-card { grid-column: auto / span 1; align-content: start; }
-  .nav__menu .grid:has(> .menu-card:nth-child(5)) .frame__img { object-fit: contain; }
+  .nav__menu .grid:has(> .menu-card:nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .nav__menu .grid:has(> .menu-card:nth-child(6)) > .menu-card { grid-column: auto / span 1; align-content: start; }
+  .nav__menu .grid:has(> .menu-card:nth-child(6)) .frame__img { object-fit: contain; }
 }
 
 /* ------------------------------------------------------------ the footer's copper glow (the owner's reference:
@@ -328,7 +329,7 @@ main > #wiring { height: auto; min-height: 0; }
 .wf-sw--b { background: #8b4a1c; } .wf-sw--r { background: #f0545a; } .wf-sw--o { background: #f39026; }
 
 .wf {
-  --v5: #f2666a; --v3: #f2a04a; --gnd: #8d9097; --sda: #5b9df5; --scl: #3cc48c; --pwm: #b184f5;
+  --bat: #dcd05f; --v5: #f2666a; --v3: #f2a04a; --gnd: #8d9097; --sda: #5b9df5; --scl: #3cc48c; --pwm: #b184f5;
   border: 1px solid var(--line); border-radius: var(--r-lg); padding: clamp(16px, 2.2vw, 32px); --wf-ground: #131416;
   background: radial-gradient(circle, rgb(255 255 255 / .055) 1px, transparent 1.4px) center / 24px 24px, var(--wf-ground);
 }
@@ -350,7 +351,7 @@ main > #wiring { height: auto; min-height: 0; }
 .wf-key::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--c); }
 .wf-key[aria-pressed="true"] { border-color: var(--c); }
 @media (hover: hover) and (pointer: fine) { .wf-key:hover { border-color: var(--c); } }
-.wf-key--v5 { --c: var(--v5); } .wf-key--v3 { --c: var(--v3); } .wf-key--gnd { --c: var(--gnd); } .wf-key--sda { --c: var(--sda); } .wf-key--scl { --c: var(--scl); } .wf-key--pwm { --c: var(--pwm); }
+.wf-key--bat { --c: var(--bat); } .wf-key--v5 { --c: var(--v5); } .wf-key--v3 { --c: var(--v3); } .wf-key--gnd { --c: var(--gnd); } .wf-key--sda { --c: var(--sda); } .wf-key--scl { --c: var(--scl); } .wf-key--pwm { --c: var(--pwm); }
 .wf-legend__note { margin-left: auto; font-size: 13px; color: var(--p-muted); }
 @media (max-width: 639px) {
   .wf__svg--wide { display: none; } .wf__svg--narrow { display: block; } .wf { padding: 16px 8px; }
@@ -360,9 +361,9 @@ main > #wiring { height: auto; min-height: 0; }
 
 /* modules: a dark plate with a lit edge; the one at work takes its own light */
 .wf-mod { --c: var(--p-ink); }
-.wf-mod--psu { --c: var(--v5); } .wf-mod--leg { --c: var(--pwm); }
+.wf-mod--psu { --c: var(--v5); } .wf-mod--bat { --c: var(--bat); } .wf-mod--leg { --c: var(--pwm); }
 .wf-box { fill: #1d1f22; stroke: #34373c; stroke-width: 1.5; transition: stroke 500ms ease, fill 500ms ease; }
-.wf-mod--psu .wf-box { stroke: color-mix(in oklab, var(--v5) 38%, #34373c); }
+.wf-mod:is(.wf-mod--psu, .wf-mod--bat) .wf-box { stroke: color-mix(in oklab, var(--c) 38%, #34373c); }
 .wf-mod.is-live .wf-box { stroke: color-mix(in oklab, var(--c) 72%, #34373c); fill: color-mix(in oklab, var(--c) 7%, #1d1f22); transition-duration: 160ms; }
 .wf__svg--narrow .wf-box { stroke-width: 1; }
 .wf-block { fill: #1c6b46; }
@@ -371,23 +372,23 @@ main > #wiring { height: auto; min-height: 0; }
 .wf-halo { fill: none; stroke: var(--wf-ground); stroke-width: 10; }
 .wf-w { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; }
 .wf-net { --c: var(--gnd); transition: opacity 260ms ease; } .wf-net .wf-w { opacity: .55; transition: opacity 260ms ease; }
-.wf-net[data-net="v5"] { --c: var(--v5); } .wf-net[data-net="v3"] { --c: var(--v3); } .wf-net[data-net="sda"] { --c: var(--sda); } .wf-net[data-net="scl"] { --c: var(--scl); } .wf-net[data-net="pwm"] { --c: var(--pwm); }
+.wf-net[data-net="bat"] { --c: var(--bat); } .wf-net[data-net="v5"] { --c: var(--v5); } .wf-net[data-net="v3"] { --c: var(--v3); } .wf-net[data-net="sda"] { --c: var(--sda); } .wf-net[data-net="scl"] { --c: var(--scl); } .wf-net[data-net="pwm"] { --c: var(--pwm); }
 .wf__svg--narrow .wf-halo { stroke-width: 5; } .wf__svg--narrow .wf-w { stroke-width: 1.5; }
 .wf-ground { fill: none; stroke: var(--gnd); stroke-width: 2.5; stroke-linecap: round; }
 .wf__svg--narrow .wf-ground { stroke-width: 1.5; }
 .wf-dot, .wf-pin { fill: var(--c); --c: var(--gnd); }
 .wf-pin { fill: var(--wf-ground); stroke: var(--c); stroke-width: 2.5; } .wf__svg--narrow .wf-pin { stroke-width: 1.4; }
-.wf-dot--v5, .wf-pin--v5 { --c: var(--v5); } .wf-pin--v3 { --c: var(--v3); } .wf-dot--sda, .wf-pin--sda { --c: var(--sda); } .wf-dot--scl, .wf-pin--scl { --c: var(--scl); } .wf-pin--pwm { --c: var(--pwm); }
+.wf-pin--bat { --c: var(--bat); } .wf-dot--v5, .wf-pin--v5 { --c: var(--v5); } .wf-pin--v3 { --c: var(--v3); } .wf-dot--sda, .wf-pin--sda { --c: var(--sda); } .wf-dot--scl, .wf-pin--scl { --c: var(--scl); } .wf-pin--pwm { --c: var(--pwm); }
 
 /* one net held lit: the others step back */
 .wf-stage[data-focus] :is(.wf-net, .wf-l) { opacity: .16; }
-.wf-stage[data-focus="v5"] :is([data-net="v5"], .wf-l--v5), .wf-stage[data-focus="v3"] :is([data-net="v3"], .wf-l--v3),
+.wf-stage[data-focus="bat"] :is([data-net="bat"], .wf-l--bat), .wf-stage[data-focus="v5"] :is([data-net="v5"], .wf-l--v5), .wf-stage[data-focus="v3"] :is([data-net="v3"], .wf-l--v3),
 .wf-stage[data-focus="gnd"] [data-net="gnd"], .wf-stage[data-focus="sda"] :is([data-net="sda"], .wf-l--sda),
 .wf-stage[data-focus="scl"] :is([data-net="scl"], .wf-l--scl), .wf-stage[data-focus="pwm"] :is([data-net="pwm"], .wf-l--pwm) { opacity: 1; }
 .wf-stage[data-focus] .wf-net .wf-w { opacity: 1; }
 
 /* the lights */
-.wf-l { --c: var(--v5); } .wf-l--v3 { --c: var(--v3); } .wf-l--sda { --c: var(--sda); } .wf-l--scl { --c: var(--scl); } .wf-l--pwm { --c: var(--pwm); }
+.wf-l { --c: var(--v5); } .wf-l--bat { --c: var(--bat); } .wf-l--v3 { --c: var(--v3); } .wf-l--sda { --c: var(--sda); } .wf-l--scl { --c: var(--scl); } .wf-l--pwm { --c: var(--pwm); }
 .wf-l path { fill: none; stroke: var(--c); stroke-width: 3; }
 .wf-l .wf-l__glow { stroke-width: 13; stroke-opacity: .13; stroke-linecap: round; }
 .wf-l .wf-l__tail { stroke-opacity: .42; }
@@ -418,7 +419,7 @@ main > #wiring { height: auto; min-height: 0; }
 .wf-t--mono { font-family: var(--font-mono); }
 .wf-t--muted { fill: var(--p-muted); font-weight: 400; }
 .wf-t--b { font-family: var(--font-text); font-weight: 600; font-size: var(--sub); }
-.wf-t--v5 { fill: var(--v5); } .wf-t--pwm { fill: color-mix(in oklab, var(--pwm) 75%, #fff); } .wf-t--on { fill: #fff; }
+.wf-t--bat { fill: var(--bat); } .wf-t--v5 { fill: var(--v5); } .wf-t--pwm { fill: color-mix(in oklab, var(--pwm) 75%, #fff); } .wf-t--on { fill: #fff; }
 .wf-t--ch { font-size: var(--ch); fill: color-mix(in oklab, var(--pwm) 80%, #fff); transition: fill 400ms ease; } .wf-t--ch.is-live { fill: #fff; transition-duration: 80ms; }
 .wf-t--name { font-family: var(--font-text); fill: var(--p-muted); font-weight: 400; }
 

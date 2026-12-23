@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="assets/site/site.css?v=20261223d">
+<link rel="stylesheet" href="assets/site/site.css?v=20261223e">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -58,7 +58,7 @@
      rhythm brand-band, buttons block, mark ring, palette graphite-safety-orange (the robot is orange
      print on dark; the accent is its own colour), type geist (+ Noto Sans TC for Chinese)
      effect: the code-drawn robot in the hero (2D canvas); object: the 3D viewer in #model (one WebGL context)
-     moments: pinned-chapters in #parts (the five parts open one at a time) -->
+     moments: pinned-chapters in #parts (the six parts open one at a time) -->
 
 <header class="nav nav--split">
   <div class="wrap nav__bar">
@@ -94,6 +94,11 @@
               <span class="t-card">18650 × 2</span>
               <span class="t-small muted" data-i18n="menu18650">串聯 7.4 V 供電</span>
             </a>
+            <a class="menu-card span-3" href="#parts">
+              <div class="panel"><img class="frame__img" src="assets/img/part-mini560-500.webp" alt="Mini560 降壓模組" data-i18n-alt="altBuck" width="500" height="375"></div>
+              <span class="t-card">Mini560</span>
+              <span class="t-small muted" data-i18n="menuBuck">降壓成 5 V</span>
+            </a>
           </div>
         </div>
       </div>
@@ -124,7 +129,7 @@
     <div class="wrap"><div class="hero-text hero-ascii__text">
       <h1 id="hero-h" data-enter-whole>Spider<br>Robot</h1>
       <p class="hero-ascii__kind" data-i18n="kind">ESP32 四足蜘蛛機器人</p>
-      <p class="hero__lead" data-i18n="lead">四條腿、12 顆 SG90 舵機，由 ESP32 透過 PCA9685 驅動，兩顆 18650 電池供電，機身全部 3D 列印。</p>
+      <p class="hero__lead" data-i18n="lead">四條腿、12 顆 SG90 舵機，由 ESP32 透過 PCA9685 驅動，兩顆 18650 電池經 Mini560 降壓供電，機身全部 3D 列印。</p>
       <div class="btn-row">
         <a class="btn btn--primary" href="#model"><span data-i18n="cta">查看 3D 模型</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
         <a class="btn btn--secondary" href="#parts"><span data-i18n="cta2">看材料清單</span></a>
@@ -176,12 +181,12 @@
       </div>
     </div>
   </section>
-  <!-- PARTS: the dealt moment, pinned-chapters: the five parts open one at a time while the picture at the
+  <!-- PARTS: the dealt moment, pinned-chapters: the six parts open one at a time while the picture at the
        right changes to each (the client's own photographs; 18650: a stand-in, see the report) -->
   <section class="section" id="parts" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="parts-h">
     <div class="wrap mo-pc__grid">
       <div class="mo-pc__text">
-        <h2 id="parts-h" data-i18n="partsH">主要零件<span class="muted">主控 · 驅動 · 舵機 · 感測 · 電池</span></h2>
+        <h2 id="parts-h" data-i18n="partsH">主要零件<span class="muted">主控 · 驅動 · 舵機 · 感測 · 電池 · 降壓</span></h2>
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
             <h3>ESP32-S1 DevKit</h3>
@@ -205,8 +210,13 @@
           </li>
           <li class="mo-pc__step">
             <h3 data-i18n="batH">18650 鋰電池 × 2</h3>
-            <p data-i18n="batP">兩顆串聯成 7.4 V，經降壓模組穩壓後供電給舵機與電路板。每顆 18 × 65 mm。</p>
+            <p data-i18n="batP">兩顆串聯成 7.4 V，是整台機器人的電源。每顆 18 × 65 mm。</p>
             <figure class="mo-pc__visual"><img src="assets/img/part-18650.webp" width="1000" height="750" alt="一顆 18650 鋰離子電池" data-i18n-alt="alt18650" loading="lazy" data-source="client" data-subject="18650 cell"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Mini560</h3>
+            <p data-i18n="buckP">降壓模組：把兩顆 18650 的 7.4 V 降成穩定的 5 V，供電給舵機、ESP32 與 MPU6050，最大輸出 5 A。</p>
+            <figure class="mo-pc__visual"><img src="assets/img/part-mini560.webp" width="1000" height="750" alt="Mini560 降壓模組" data-i18n-alt="altBuck" loading="lazy" data-source="client" data-subject="Mini560 board"></figure>
           </li>
         </ol>
       </div>
@@ -214,7 +224,7 @@
     </div>
   </section>
 
-  <!-- WIRING: the owner's schematic: 5 V adapter, ESP32, PCA9685 and MPU6050 on one I2C bus, 12 servos -->
+  <!-- WIRING: two 18650 cells through a Mini560 (5 V), ESP32, PCA9685 and MPU6050 on one I2C bus, 12 servos -->
   <section class="section" id="wiring" aria-labelledby="wiring-h">
     <div class="wrap">
       <div class="section-head">
@@ -226,7 +236,7 @@
         <ul class="rows wiring2__rows">
           <li><span class="rows__name">I²C</span><p data-i18n="wI2c">ESP32 的 GPIO21（SDA）、GPIO22（SCL）並聯接到 PCA9685（0x40）與 MPU6050（0x68）。</p></li>
           <li><span class="rows__name">PWM</span><p data-i18n="wPwm">每腳 3 個通道，共 12 路；脈寬 600–2300 µs 對應 0–180°。</p></li>
-          <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">5V 變壓器接 PCA9685 的 V+ 端子供電給舵機，也接 ESP32 的 VIN 與 MPU6050；PCA9685 的邏輯電源取自 ESP32 的 3V3；所有接地相連。變壓器建議 3A 以上，12 顆 SG90 同時出力時電流很大。</p></li>
+          <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">兩顆 18650 串聯（7.4 V），經 Mini560 降成 5 V，接 PCA9685 的 V+ 端子供電給舵機，也接 ESP32 的 VIN 與 MPU6050；PCA9685 的邏輯電源取自 ESP32 的 3V3；所有接地相連。12 顆 SG90 同時出力時電流很大，Mini560 最大可輸出 5 A。</p></li>
           <li><span class="rows__name">IMU</span><p data-i18n="wImu">MPU6050（GY-521）量測傾角與加速度；AD0 接地，位址 0x68；XDA、XCL、INT 不接。</p></li>
         </ul>
         <p class="wf-note"><span data-i18n="wWire">SG90 舵機線色</span> <span class="wf-k"><i class="wf-sw wf-sw--b"></i><span data-i18n="wBrown">棕 = GND</span></span> <span class="wf-k"><i class="wf-sw wf-sw--r"></i><span data-i18n="wRed">紅 = V+</span></span> <span class="wf-k"><i class="wf-sw wf-sw--o"></i><span data-i18n="wOrange">橘 = 訊號</span></span></p>
@@ -279,14 +289,14 @@
 
 <!-- i18n: a classic script, so it rewrites the words before the modules below (motion.js splits the h1) -->
 <script src="assets/site/scroll-keep.js?v=20261215h"></script>
-<script src="assets/site/i18n.js?v=20261223d"></script>
+<script src="assets/site/i18n.js?v=20261223e"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js?v=20261216g"></script>
 <script type="module" src="assets/site/hero-ascii.js?v=20261215h"></script>
 <script type="module" src="assets/site/viewer.js?v=20261215h"></script>
-<script type="module" src="assets/site/wiring.js?v=20261223d"></script>
+<script type="module" src="assets/site/wiring.js?v=20261223e"></script>
 <script type="module" src="assets/site/demo.js?v=20261216d"></script>
 <script type="module" src="assets/site/side-panel.js?v=20261215g"></script>
 </body>
