@@ -67,7 +67,7 @@
     wI2c: 'GPIO21 (SDA) and GPIO22 (SCL) on the ESP32 run to both the PCA9685 (0x40) and the MPU6050 (0x68).',
     wPwm: 'Three channels a leg, 12 in all; pulses of 600–2300 µs cover 0–180°.',
     wPowK: 'Power',
-    wPow: 'Two 18650 cells in series (7.4 V) go through the Mini560, whose 5 V feeds the PCA9685 V+ terminal for the servos, and the ESP32 VIN and the MPU6050; the PCA9685 logic runs from the ESP32 3V3; every ground is joined. Twelve SG90s pulling at once draw a lot; the Mini560 gives up to 5 A.',
+    wPow: 'Two 18650 cells in series (7.4 V), stepped down to 5 V by the Mini560, power the servos, the ESP32 and the MPU6050. All grounds are joined.',
     wImu: 'The MPU6050 (GY-521) measures tilt and acceleration; AD0 to ground sets address 0x68; XDA, XCL and INT stay open.',
     wWire: 'SG90 lead colours', wBrown: 'brown = GND', wRed: 'red = V+', wOrange: 'orange = signal',
     closeH: 'See it from every side',

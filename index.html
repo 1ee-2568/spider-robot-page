@@ -236,7 +236,7 @@
         <ul class="rows wiring2__rows">
           <li><span class="rows__name">I²C</span><p data-i18n="wI2c">ESP32 的 GPIO21（SDA）、GPIO22（SCL）並聯接到 PCA9685（0x40）與 MPU6050（0x68）。</p></li>
           <li><span class="rows__name">PWM</span><p data-i18n="wPwm">每腳 3 個通道，共 12 路；脈寬 600–2300 µs 對應 0–180°。</p></li>
-          <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">兩顆 18650 串聯（7.4 V），經 Mini560 降成 5 V，接 PCA9685 的 V+ 端子供電給舵機，也接 ESP32 的 VIN 與 MPU6050；PCA9685 的邏輯電源取自 ESP32 的 3V3；所有接地相連。12 顆 SG90 同時出力時電流很大，Mini560 最大可輸出 5 A。</p></li>
+          <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">兩顆 18650 串聯（7.4 V），經 Mini560 降成 5 V，供電給舵機、ESP32 與 MPU6050；所有接地相連。</p></li>
           <li><span class="rows__name">IMU</span><p data-i18n="wImu">MPU6050（GY-521）量測傾角與加速度；AD0 接地，位址 0x68；XDA、XCL、INT 不接。</p></li>
         </ul>
         <p class="wf-note"><span data-i18n="wWire">SG90 舵機線色</span> <span class="wf-k"><i class="wf-sw wf-sw--b"></i><span data-i18n="wBrown">棕 = GND</span></span> <span class="wf-k"><i class="wf-sw wf-sw--r"></i><span data-i18n="wRed">紅 = V+</span></span> <span class="wf-k"><i class="wf-sw wf-sw--o"></i><span data-i18n="wOrange">橘 = 訊號</span></span></p>
@@ -289,7 +289,7 @@
 
 <!-- i18n: a classic script, so it rewrites the words before the modules below (motion.js splits the h1) -->
 <script src="assets/site/scroll-keep.js?v=20261215h"></script>
-<script src="assets/site/i18n.js?v=20261223j"></script>
+<script src="assets/site/i18n.js?v=20261223k"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
