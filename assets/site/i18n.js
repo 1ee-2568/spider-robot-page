@@ -55,7 +55,7 @@
     dStand: 'One leg at a time, then front and rear rise',
     dWalk: 'One leg in the air at a time',
     dLoop: 'A slow 45° turn, then walk on',
-    partsH: 'Main parts<span class="muted">Controller · Driver · Servos · Sensor · Battery · Buck</span>',
+    partsH: 'Main parts<span class="muted">Controller · Driver · Servos · Sensor · Buck · Battery</span>',
     espP: 'The main board: it works out the gait, turns joint angles into PWM pulse widths and sets them on the PCA9685 over I²C. Dual core up to 240 MHz, with Wi-Fi and Bluetooth 4.2.',
     pcaP: 'A 16-channel, 12-bit PWM driver. Twelve of its channels drive the servos, and the ESP32 needs only two I²C wires to reach it.',
     sgP: '9 g micro servos, three on every leg, turning the hip, the upper leg and the lower leg through about 180°.',
