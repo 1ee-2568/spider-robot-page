@@ -46,6 +46,18 @@ export default function (root, opts, lib) {
     p.append(w);
   });
   const grid = root.querySelector('.mo-pc__grid');
+  /* the list keeps the height of its longest step, so the title and the picture stay put while the steps change */
+  const list = root.querySelector('.mo-pc__steps');
+  const keep = () => {
+    if (!live || !list) return;
+    let sum = 0, max = 0;
+    steps.forEach(s => {
+      const p = s.querySelector('p'), w = p?.querySelector('.mo-pc__p-in');
+      sum += s.offsetHeight - (p ? p.offsetHeight : 0);
+      if (w) max = Math.max(max, w.scrollHeight);
+    });
+    list.style.minHeight = Math.ceil(sum + max + (parseFloat(getComputedStyle(list).rowGap) || 0) * (steps.length - 1)) + 'px';
+  };
   let live = false, scrubber = null, k = -1;
   const wide = () => matchMedia('(min-width: 1024px)').matches;
   const fits = () => !lib.reduced() && wide() && innerHeight >= 640;
@@ -63,11 +75,13 @@ export default function (root, opts, lib) {
     root.classList.add('is-live');
     grid?.setAttribute('data-edge-free', '');   // live the grid is one screen of a two-screen section: the layout check skips it (the rest rows are checked)
     figures.forEach(f => frame.append(f));
+    keep();
     show(0);   // step 1 open before the first scroll tick: a scrub that never ticks still shows a step and its visual
   };
   const rest = () => {
     if (!live) return;
     live = false;
+    if (list) list.style.minHeight = '';
     root.classList.remove('is-live');
     grid?.removeAttribute('data-edge-free');
     scrubber?.destroy(); scrubber = null;
@@ -75,12 +89,14 @@ export default function (root, opts, lib) {
     steps.forEach(s => s.classList.remove('is-on'));
     k = -1;
   };
-  const sync = () => { const f = fits(); if (f) go(); else rest(); root.classList.toggle('is-static', !f && wide()); };
+  const sync = () => { const f = fits(); if (f) go(); else rest(); root.classList.toggle('is-static', !f && wide()); keep(); };
   sync();
+  document.fonts?.ready.then(keep);
+  document.addEventListener('i18n:changed', keep);
   let t = 0;
   const onResize = () => { clearTimeout(t); t = setTimeout(sync, 120); };
   addEventListener('resize', onResize);
   const rq = matchMedia('(prefers-reduced-motion: reduce)');
   rq.addEventListener('change', sync);   // a preference changed after load: go static (or live) at once
-  return { destroy() { removeEventListener('resize', onResize); rq.removeEventListener('change', sync); rest(); root.classList.remove('is-static'); } };
+  return { destroy() { removeEventListener('resize', onResize); document.removeEventListener('i18n:changed', keep); rq.removeEventListener('change', sync); rest(); root.classList.remove('is-static'); } };
 }

@@ -189,6 +189,10 @@ html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); care
 /* from 640 to 1279px system.css lets a section's wrap grow with the section; the live stage must stay one screen
    tall, or it has nothing to stick within */
 main > #parts.is-live > .mo-pc__grid { flex: none; }
+#parts.is-live .mo-pc__steps { align-content: start; }      /* moment.js holds the list at its longest step */
+#parts .mo-pc__p-in { text-wrap: pretty; }
+/* where the English summary needs two lines it breaks between its two halves, with no dot left hanging */
+@media (max-width: 639px), (min-width: 1024px) and (max-width: 1279px) { .sum-sep { display: block; height: 0; overflow: hidden; } }
 main > #parts.is-live { height: calc((var(--mo-hold) + 1) * 100svh); min-height: 0; }
 /* ------------------------------------------------------------ parts: cut-out parts on a dark stage (no box behind them) */
 #parts .mo-pc__visuals.frame { border: 0; background: radial-gradient(60% 55% at 50% 55%, #2a2c30, transparent 72%); }
