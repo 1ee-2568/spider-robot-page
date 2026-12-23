@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="../assets/ui/base.css">
 <link rel="stylesheet" href="../assets/diagrams/diagram.css">
-<link rel="stylesheet" href="../assets/site/site.css?v=20261216g">
+<link rel="stylesheet" href="../assets/site/site.css?v=20261223f">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="../assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -50,7 +50,7 @@
 <script type="importmap">
 { "imports": { "three": "../assets/vendor/three/three.module.min.js", "three/addons/": "../assets/vendor/three/addons/" } }
 </script>
-<link rel="stylesheet" href="../assets/tens/tens.css?v=20261216h">
+<link rel="stylesheet" href="../assets/tens/tens.css?v=20261223f">
 </head>
 <body>
 <!-- the second project: the robot page's kit and layout, the accent changed from orange to oscilloscope teal.
@@ -101,7 +101,7 @@
   </div>
 </header>
 
-<main id="top">
+<main id="top" class="heads">
   <section class="hero hero--ascii" data-enter aria-labelledby="hero-h">
     <div class="hero-ascii" data-hero-ascii>
       <picture>
@@ -123,7 +123,7 @@
 
   <section class="section" id="model" aria-labelledby="model-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="model-h" data-i18n="modelH">3D 模型 -<span class="muted">拖曳旋轉，點選零件</span></h2></div>
+      <div class="section-head"><h2 id="model-h" data-i18n="modelH">3D 模型<span class="muted">拖曳旋轉，點選零件</span></h2></div>
       <div class="viewer fill" data-viewer data-models="../assets/tens/models/" data-whole="tens">
         <div class="viewer__canvas" tabindex="0" role="group" aria-label="3D 模型檢視器：方向鍵旋轉，加減鍵縮放" data-i18n-aria="viewerLabel">
           <img class="viewer__poster" src="../assets/tens/img/tens-iso.webp" width="1600" height="1000" alt="麵包板、NE555 與 9 V 電池的 3D 模型" data-i18n-alt="altIso" loading="lazy">
@@ -147,7 +147,7 @@
 
   <section class="section" id="demo" aria-labelledby="demo-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="demo-h" data-i18n="demoH">動作示範 -<span class="muted">一個週期，放慢約 400 倍</span></h2></div>
+      <div class="section-head"><h2 id="demo-h" data-i18n="demoH">動作示範<span class="muted">一個週期，放慢約 400 倍</span></h2></div>
       <div class="demo fill" data-demo>
         <div class="demo__grid">
           <article class="card demo__card" data-demo-act="charge"><h3>Charge</h3><p data-i18n="dCharge">充電：經 R1、R2 流進 C1</p></article>
@@ -162,7 +162,7 @@
   <section class="section" id="parts" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="parts-h">
     <div class="wrap mo-pc__grid">
       <div class="mo-pc__text">
-        <h2 id="parts-h" data-i18n="partsH">主要零件 -<span class="muted">計時、阻容、LED、電池</span></h2>
+        <h2 id="parts-h" data-i18n="partsH">主要零件<span class="muted">計時 · 阻容 · LED · 電池</span></h2>
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
             <h3>NE555</h3>
@@ -197,7 +197,7 @@
 
   <section class="section" id="wiring" aria-labelledby="wiring-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="wiring-h" data-i18n="wiringH">接線 -<span class="muted">C1 充放電，3 腳輸出方波</span></h2></div>
+      <div class="section-head"><h2 id="wiring-h" data-i18n="wiringH">接線<span class="muted">C1 充放電，3 腳輸出方波</span></h2></div>
       <div class="grid grid--top fill wiring">
         <ul class="rows span-6">
           <li><span class="rows__name" data-i18n="wOscK">振盪</span><p data-i18n="wOsc">2、6 腳接在一起量 C1 的電壓；升到 6 V 就經 7 腳放電，降到 3 V 再重新充電。</p></li>
@@ -223,7 +223,7 @@
 
   <section class="section" id="record" aria-labelledby="rec-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="rec-h" data-i18n="recH">實作紀錄 -<span class="muted">麵包板實拍與頻率對照</span></h2></div>
+      <div class="section-head"><h2 id="rec-h" data-i18n="recH">實作紀錄<span class="muted">麵包板實拍與頻率對照</span></h2></div>
       <figure class="rec__photo"><img src="../assets/tens/img/build-photo.webp" width="1800" height="900" alt="實際接好的麵包板：藍色跳線、色環電阻、NE555 與電池扣" data-i18n-alt="altPhoto" loading="lazy"></figure>
       <dl class="rec__nums">
         <div><dt data-i18n="rCalcK">公式計算</dt><dd>90.1 Hz</dd><dd class="rec__note" data-i18n="rCalc">1 ÷ (0.693 × (R1 + 2R2) × C1)，高電位佔 51%</dd></div>
@@ -275,9 +275,9 @@
   </aside>
 </div>
 
-<script src="../assets/tens/page.js?v=20261223d"></script>
+<script src="../assets/tens/page.js?v=20261223f"></script>
 <script src="../assets/site/scroll-keep.js?v=20261216h"></script>
-<script src="../assets/site/i18n.js?v=20261216h"></script>
+<script src="../assets/site/i18n.js?v=20261223f"></script>
 <script type="module" src="../assets/system.js"></script>
 <script type="module" src="../assets/motion/motion.js"></script>
 <script type="module" src="../assets/layout/layout.js"></script>

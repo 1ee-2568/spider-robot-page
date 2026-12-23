@@ -33,7 +33,7 @@ main > #record { height: auto; min-height: 0; }
 .rec__nums dd { margin: var(--s-1) 0 0; font: 400 clamp(32px, 4vw, 52px)/1.1 var(--font-mono); letter-spacing: -.04em; color: var(--p-ink); }
 .rec__nums dd.rec__note { margin-top: var(--s-2); font: 400 var(--t-small)/1.6 var(--font-text); letter-spacing: 0; color: var(--p-muted); }
 .rec__note a { color: var(--p-ink); text-underline-offset: 3px; }
-@media (max-width: 1023px) { .schem-panel { grid-column: 1 / -1; height: auto; min-height: 0; aspect-ratio: 1; max-width: 640px; } main > #wiring { height: auto; } main > #wiring > .wrap > .wiring { flex: none; height: auto; } }
+@media (max-width: 1023px) { .schem-panel { grid-column: 1 / -1; height: auto; min-height: 0; aspect-ratio: 1; max-width: 640px; margin-top: var(--s-5); } main > #wiring { height: auto; } main > #wiring > .wrap > .wiring { flex: none; height: auto; } }
 @media (max-width: 639px) {
   main > #parts[data-moment] { height: auto; min-height: 0; }
   main > #wiring { min-height: 0; } .schem-panel { margin-top: var(--s-5); } .schem { inset: var(--s-2); width: calc(100% - 2 * var(--s-2)); height: calc(100% - 2 * var(--s-2)); }
@@ -43,4 +43,6 @@ main > #record { height: auto; min-height: 0; }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
   #rec-h { animation: sr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
   .schem-panel { animation: sr-wipe linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  /* stacked, the panel is most of a screen tall: it is whole by the time a third of it shows */
+  @media (max-width: 1023px) { .schem-panel { animation-range: entry 0% entry 35%; } }
 } }
