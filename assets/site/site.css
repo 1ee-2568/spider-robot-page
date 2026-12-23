@@ -57,9 +57,7 @@
 }
 
 /* ------------------------------------------------------------ parts (pinned-chapters): two phone screens */
-/* the moment does not pin on a phone: the section is two screens at least and grows with its six parts, so it never
-   runs into the next one */
-@media (max-width: 639px) { main > #parts[data-moment] { --hm: 2; height: auto; min-height: calc(2 * 100lvh); } }
+/* the moment does not pin on a phone: the parts are a row of cards to swipe (see the phone section at the end) */
 
 /* ------------------------------------------------------------ 3D viewer */
 #model .viewer.fill {
@@ -190,7 +188,8 @@ html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); care
    tall, or it has nothing to stick within */
 main > #parts.is-live > .mo-pc__grid { flex: none; }
 #parts.is-live .mo-pc__steps { align-content: start; }      /* moment.js holds the list at its longest step */
-#parts .mo-pc__p-in { text-wrap: pretty; }
+:root[data-lang="en"] #parts .mo-pc__p-in { text-wrap: pretty; }
+:root[data-lang="zh"] :is(#parts .mo-pc__step p, .wiring .rows p) { text-wrap: wrap; }      /* Chinese fills its lines */
 /* where the English summary needs two lines it breaks between its two halves, with no dot left hanging */
 @media (max-width: 639px), (min-width: 1024px) { .sum-sep { display: block; height: 0; overflow: hidden; } }
 main > #parts.is-live { height: calc((var(--mo-hold) + 1) * 100svh); min-height: 0; }
@@ -470,3 +469,41 @@ main > #wiring:has([data-wiring]) { height: auto; min-height: 0; }
   background: radial-gradient(64% 85% at 48% 52%, transparent 38%, rgb(14 15 17 / .86) 100%); box-shadow: inset 0 0 0 1px var(--line); }
 .closing__cta .t-lead { text-wrap: pretty; }
 .close--photo .close__media > img { object-position: 50% 55%; filter: brightness(.9) contrast(1.04); }
+/* a footer with its links alone (the robot page): as tall as they are */
+footer.closing.closing--links { height: auto; min-height: 0; padding-top: var(--s-9, 96px); }
+footer.closing.closing--links > .wrap { display: block; height: auto; }
+
+/* ------------------------------------------------------------ the phone */
+@media (max-width: 639px) {
+  :root { --padt: 88px; --padb: 24px; }
+  main > #parts[data-moment] { height: auto; min-height: 0; }
+  /* the parts: one row of cards, swiped; the next one shows at the edge, a thin line tells how far along it is */
+  #parts .mo-pc__text { min-width: 0; timeline-scope: --parts; }
+  main > #parts > .mo-pc__grid { grid-template-columns: minmax(0, 1fr); }
+  #parts:not(.is-live) .mo-pc__steps {
+    display: flex; gap: 12px; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); scroll-padding-inline: var(--gut);
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-timeline: --parts inline;
+  }
+  #parts .mo-pc__steps::-webkit-scrollbar { display: none; }
+  #parts:not(.is-live) .mo-pc__step {
+    flex: 0 0 min(82%, 320px); box-sizing: border-box; scroll-snap-align: start; align-content: start; gap: var(--s-2);
+    padding: var(--s-4) var(--s-5) var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg);
+    background: radial-gradient(80% 50% at 50% 30%, #23262b, var(--p-surface) 78%);
+  }
+  #parts:not(.is-live) .mo-pc__step .mo-pc__visual { order: -1; margin: 0 0 var(--s-2); background: none; }
+  #parts:not(.is-live) .mo-pc__visual > img { aspect-ratio: 4 / 3; max-height: none; }
+  #parts .mo-pc__step h3 { font-size: 20px; }
+  #parts .mo-pc__step p { font-size: 15px; line-height: 1.6; color: color-mix(in oklab, var(--p-ink) 78%, transparent); }
+  /* the close: the whole picture, then the links right under it */
+  footer.closing:has(> .wrap > .closing__cta > .close__media) { min-height: 0; }
+  footer.closing:has(> .wrap > .closing__cta > .close__media) > .wrap { grid-template-rows: auto auto; row-gap: var(--s-8); }
+  .closing__cta > .close__media { flex: none; aspect-ratio: 4 / 3; }
+  /* more pictures to choose: the row of names fades out at the right */
+  .viewer__bar { right: 0; padding-right: var(--s-6); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+  #model .viewer.fill { aspect-ratio: 1 / 1.08; }
+  @supports (animation-timeline: --parts) and (timeline-scope: --parts) {
+    #parts .mo-pc__text::after { content: ""; height: 2px; border-radius: 2px; background: var(--p-accent); transform-origin: 0 50%;
+      animation: parts-along linear both; animation-timeline: --parts; }
+  }
+}
+@keyframes parts-along { from { transform: scaleX(.17); } to { transform: none; } }

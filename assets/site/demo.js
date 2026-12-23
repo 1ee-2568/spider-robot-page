@@ -345,7 +345,7 @@ async function mount() {
     const head = s === view.open ? s.head + (view.head - s.head) * view.k : s.head;
     // a wide card (a landscape screen from 1024px): the robot stands large at the right, beside the words
     const beside = wide && w / h > 1.7;
-    const k = beside ? 1.3 : Math.max(.5, Math.min(1, (.97 * h - head) / (.56 * h)));
+    const k = beside ? 1.3 : Math.max(.5, Math.min(w < 260 ? 1.22 : 1, (.97 * h - head) / (.56 * h)));    // a phone's small card: closer
     const down = beside ? -.05 * h : Math.max(0, head + 2 - (.5 - .18 * k) * h), right = beside ? .15 * w : 0;
     s.camera.position.copy(lookAt).addScaledVector(s.offset, f / k);
     s.camera.lookAt(lookAt);
