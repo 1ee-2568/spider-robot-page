@@ -32,6 +32,13 @@
 }
 .hero-ascii__down svg { width: 16px; height: 16px; }
 @media (hover: hover) and (pointer: fine) { .hero-ascii__down:hover { border-color: var(--p-ink); translate: -50% 2px; } }
+/* a tablet or a small laptop: the picture runs under the words, so a shade lies between them */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .hero-ascii::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(to right, rgb(11 11 12 / .9), rgb(11 11 12 / .8) 45%, transparent 80%);
+    mask-image: linear-gradient(to bottom, #000 440px, transparent 640px); }
+  .hero--ascii .hero__lead { color: color-mix(in oklab, var(--p-ink) 82%, transparent); }
+}
 @media (max-width: 639px) {
   .hero-ascii__img { object-position: 50% 100%; }
   .hero--ascii h1 { font-size: clamp(56px, 18vw, 76px); }

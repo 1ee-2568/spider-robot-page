@@ -338,9 +338,14 @@ async function mount() {
     const f = w / h < 1.35 ? Math.pow(1.35 / (w / h), 0.62) : 1;
     lookAt.copy(s.look);
     if (s.act === 'loop') lookAt.add(s.rig.position);
-    s.camera.position.copy(lookAt).addScaledVector(s.offset, f);
+    // a short card: the robot (about .32 to .88 of the height) moves down, a little smaller, so it clears the words
+    const head = s === view.open ? s.head + (view.head - s.head) * view.k : s.head;
+    const k = Math.max(.5, Math.min(1, (.97 * h - head) / (.56 * h)));
+    const down = Math.max(0, head + 2 - (.5 - .18 * k) * h);
+    s.camera.position.copy(lookAt).addScaledVector(s.offset, f / k);
     s.camera.lookAt(lookAt);
-    if (Math.abs(s.aspect - w / h) > 0.01) { s.aspect = w / h; s.camera.aspect = s.aspect; s.camera.updateProjectionMatrix(); }
+    if (Math.abs(s.aspect - w / h) > 0.01) { s.aspect = w / h; s.camera.aspect = s.aspect; }
+    s.camera.setViewOffset(w, h, 0, -down, w, h);          // also updates the projection
     renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
     renderer.render(s.scene, s.camera);
   }
@@ -401,7 +406,7 @@ async function mount() {
     + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>';
   root.append(pop);
   const popText = pop.querySelector('.demo__pop-text'), closeBtn = pop.querySelector('.demo__close');
-  const view = { open: null, rect: { x: 0, y: 0, w: 0, h: 0 }, k: 0, busy: false, from: null, to: null, kFrom: 0, kTo: 0, t0: 0, dur: 0, done: null };
+  const view = { open: null, rect: { x: 0, y: 0, w: 0, h: 0 }, k: 0, busy: false, from: null, to: null, kFrom: 0, kTo: 0, t0: 0, dur: 0, done: null, head: 0 };
   const zh = () => (document.documentElement.dataset.lang || 'zh') !== 'en';
   function square() {                       // the enlarged demo fills the whole square of four
     const rr = root.getBoundingClientRect(), g = grid.getBoundingClientRect();
@@ -411,6 +416,9 @@ async function mount() {
   function measure() {
     const rr = root.getBoundingClientRect();
     for (const s of stages) { const c = s.card.getBoundingClientRect(); s.at = { x: c.left - rr.left, y: c.top - rr.top, w: c.width, h: c.height }; }
+    const bottom = el => { const b = el.getBoundingClientRect().top; return Math.max(0, ...[...el.querySelectorAll('h3, p')].map(x => x.getBoundingClientRect().bottom - b)); };
+    for (const s of stages) s.head = bottom(s.card);          // the words' lower edge
+    if (!pop.hidden) view.head = bottom(pop);
   }
   const cardRect = s => ({ ...s.at });
   /* The frame is laid out once, at its full size; a clip-path opens and closes it (no layout, no text reflow).

@@ -7,7 +7,7 @@
 <meta name="description" content="麵包板上的 NE555 脈衝振盪電路：可旋轉的 3D 模型、充放電動作示範、零件值、接線圖與實作紀錄。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="TENS-接線測試紀錄">
-<meta property="og:description" content="NE555、9 V、約 90 Hz：麵包板接線測試與 3D 模型。">
+<meta property="og:description" content="NE555、9 V、約 90 Hz：麵包板接線測試與 3D 模型。">
 <meta property="og:image" content="https://1ee-2568.github.io/spider-robot-page/tens/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/tens/favicon.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="../assets/ui/base.css">
 <link rel="stylesheet" href="../assets/diagrams/diagram.css">
-<link rel="stylesheet" href="../assets/site/site.css?v=20261223f">
+<link rel="stylesheet" href="../assets/site/site.css?v=20261223h">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="../assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -80,8 +80,8 @@
               <span class="t-small muted" data-i18n="menuCap">充放電計時與穩壓</span>
             </a>
             <a class="menu-card span-3" href="#parts">
-              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-battery-500.webp?v=20261216h" alt="9 V 方形電池與電池扣" data-i18n-alt="altBat" width="500" height="375"></div>
-              <span class="t-card" data-i18n="batH">9 V 電池</span>
+              <div class="panel"><img class="frame__img" src="../assets/tens/img/part-battery-500.webp?v=20261216h" alt="9 V 方形電池與電池扣" data-i18n-alt="altBat" width="500" height="375"></div>
+              <span class="t-card" data-i18n="batH">9 V 電池</span>
               <span class="t-small muted" data-i18n="menuBat">供電給整個電路</span>
             </a>
           </div>
@@ -112,7 +112,7 @@
     <div class="wrap"><div class="hero-text hero-ascii__text">
       <h1 id="hero-h" data-enter-whole>TENS-<span class="tens-sub" data-i18n="h1b">接線測試紀錄</span></h1>
       <p class="hero-ascii__kind" data-i18n="kind">NE555 脈衝振盪電路</p>
-      <p class="hero__lead" data-i18n="lead">在麵包板上用一顆 NE555、五顆電阻和兩顆電容，產生約 90 Hz 的方波，由 9 V 電池供電。</p>
+      <p class="hero__lead" data-i18n="lead">在麵包板上用一顆 NE555、五顆電阻和兩顆電容，產生約 90 Hz 的方波，由 9 V 電池供電。</p>
       <div class="btn-row">
         <a class="btn btn--primary" href="#model"><span data-i18n="cta">查看 3D 模型</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
         <a class="btn btn--secondary" href="#wiring"><span data-i18n="cta2">看接線圖</span></a>
@@ -126,7 +126,7 @@
       <div class="section-head"><h2 id="model-h" data-i18n="modelH">3D 模型<span class="muted">拖曳旋轉，點選零件</span></h2></div>
       <div class="viewer fill" data-viewer data-models="../assets/tens/models/" data-whole="tens">
         <div class="viewer__canvas" tabindex="0" role="group" aria-label="3D 模型檢視器：方向鍵旋轉，加減鍵縮放" data-i18n-aria="viewerLabel">
-          <img class="viewer__poster" src="../assets/tens/img/tens-iso.webp" width="1600" height="1000" alt="麵包板、NE555 與 9 V 電池的 3D 模型" data-i18n-alt="altIso" loading="lazy">
+          <img class="viewer__poster" src="../assets/tens/img/tens-iso.webp" width="1600" height="1000" alt="麵包板、NE555 與 9 V 電池的 3D 模型" data-i18n-alt="altIso" loading="lazy">
         </div>
         <div class="viewer__bar" role="group" aria-label="選擇要看的模型" data-i18n-aria="pickLabel">
           <button type="button" class="chip" data-show="tens" aria-pressed="true" data-i18n="pAll">整體</button>
@@ -166,28 +166,28 @@
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
             <h3>NE555</h3>
-            <p data-i18n="icP">計時器 IC，接成無穩態振盪：電容電壓在 3 V 與 6 V 之間來回，3 腳跟著輸出方波。</p>
+            <p data-i18n="icP">計時器 IC，接成無穩態振盪：電容電壓在 3 V 與 6 V 之間來回，3 腳跟著輸出方波。</p>
             <figure class="mo-pc__visual"><img src="../assets/tens/img/part-ic555.webp?v=20261216h" width="1000" height="750" alt="NE555 計時器 IC，8 腳 DIP 封裝" data-i18n-alt="altIc" loading="lazy"></figure>
           </li>
           <li class="mo-pc__step">
             <h3 data-i18n="resH">電阻 × 5</h3>
-            <p data-i18n="resP">R1 是 6.8 kΩ；R2 由 100 k、62 k、5 k 串聯成 167 kΩ，這兩組決定頻率。R3 是 1 kΩ，限制 LED 電流。</p>
+            <p data-i18n="resP">R1 是 6.8 kΩ；R2 由 100 k、62 k、5 k 串聯成 167 kΩ，這兩組決定頻率。R3 是 1 kΩ，限制 LED 電流。</p>
             <figure class="mo-pc__visual"><img src="../assets/tens/img/part-resistors.webp?v=20261216h" width="1000" height="750" alt="五顆色環電阻，由左到右是 6.8k、100k、62k、5k、1k 歐姆" data-i18n-alt="altRes" loading="lazy"></figure>
           </li>
           <li class="mo-pc__step">
             <h3 data-i18n="capH">電容 × 2</h3>
-            <p data-i18n="capP">C1 標示 473，也就是 47 nF，負責充放電計時。C2 標示 103，也就是 10 nF，穩定 5 腳的電壓。</p>
+            <p data-i18n="capP">C1 標示 473，也就是 47 nF，負責充放電計時。C2 標示 103，也就是 10 nF，穩定 5 腳的電壓。</p>
             <figure class="mo-pc__visual"><img src="../assets/tens/img/part-capacitors.webp?v=20261216h" width="1000" height="750" alt="兩顆小型電容" data-i18n-alt="altCap" loading="lazy"></figure>
           </li>
           <li class="mo-pc__step">
             <h3>LED</h3>
-            <p data-i18n="ledP">3 腳高電位時發亮，串聯 1 kΩ 的 R3 限流。一秒約閃 90 次，肉眼看起來像一直亮著。</p>
+            <p data-i18n="ledP">3 腳高電位時發亮，串聯 1 kΩ 的 R3 限流。一秒約閃 90 次，肉眼看起來像一直亮著。</p>
             <figure class="mo-pc__visual"><img src="../assets/tens/img/part-led.webp?v=20261216h" width="1000" height="750" alt="兩顆透明 LED" data-i18n-alt="altLed" loading="lazy"></figure>
           </li>
           <li class="mo-pc__step">
-            <h3 data-i18n="batH">9 V 電池</h3>
+            <h3 data-i18n="batH">9 V 電池</h3>
             <p data-i18n="batP">一顆 6F22 方形電池，經電池扣接到麵包板兩側的電源軌。</p>
-            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-battery.webp?v=20261216h" width="1000" height="750" alt="9 V 方形電池與電池扣" data-i18n-alt="altBat" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><img src="../assets/tens/img/part-battery.webp?v=20261216h" width="1000" height="750" alt="9 V 方形電池與電池扣" data-i18n-alt="altBat" loading="lazy"></figure>
           </li>
         </ol>
       </div>
@@ -200,9 +200,9 @@
       <div class="section-head"><h2 id="wiring-h" data-i18n="wiringH">接線<span class="muted">C1 充放電，3 腳輸出方波</span></h2></div>
       <div class="grid grid--top fill wiring">
         <ul class="rows span-6">
-          <li><span class="rows__name" data-i18n="wOscK">振盪</span><p data-i18n="wOsc">2、6 腳接在一起量 C1 的電壓；升到 6 V 就經 7 腳放電，降到 3 V 再重新充電。</p></li>
+          <li><span class="rows__name" data-i18n="wOscK">振盪</span><p data-i18n="wOsc">2、6 腳接在一起量 C1 的電壓；升到 6 V 就經 7 腳放電，降到 3 V 再重新充電。</p></li>
           <li><span class="rows__name" data-i18n="wOutK">輸出</span><p data-i18n="wOut">3 腳經 R3 點亮 LED，同一點接示波器量波形。</p></li>
-          <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">9 V 接 8 腳和 4 腳，1 腳接地；所有接地點相連。</p></li>
+          <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">9 V 接 8 腳和 4 腳，1 腳接地；所有接地點相連。</p></li>
           <li><span class="rows__name" data-i18n="wSafeK">安全</span><p data-i18n="wSafe">這是電路測試，輸出只接 LED 與示波器，不接人體。</p></li>
         </ul>
         <div class="span-6 start-7 schem-panel">
@@ -211,7 +211,7 @@
           <g class="schem__wire"><path d="M90 140V205M90 175H230M90 265V395M90 310H190M190 280V340M190 280H230M190 340H230M350 420V454M390 230H520M470 230V262M470 314V350"/></g>
           <g class="schem__part"><rect x="80" y="90" width="20" height="50"/><rect x="80" y="205" width="20" height="60"/><rect x="460" y="262" width="20" height="52"/><path d="M70 395h40M70 405h40M330 454h40M330 464h40M456 350h28l-14 26zM456 380h28M492 356l12-10m-7 0h7v7M496 370l12-10m-7 0h7v7M470 376v8"/><rect class="schem__ic" x="230" y="130" width="160" height="290" rx="6"/><circle cx="525" cy="230" r="5"/></g>
           <g class="schem__dot"><circle cx="90" cy="60" r="4.5"/><circle cx="270" cy="60" r="4.5"/><circle cx="350" cy="60" r="4.5"/><circle cx="90" cy="175" r="4.5"/><circle cx="90" cy="310" r="4.5"/><circle cx="190" cy="310" r="4.5"/><circle cx="470" cy="230" r="4.5"/></g><g class="schem__dot schem__dot--gnd"><circle cx="90" cy="500" r="4.5"/><circle cx="270" cy="500" r="4.5"/><circle cx="350" cy="500" r="4.5"/><circle cx="470" cy="500" r="4.5"/></g>
-          <g class="schem__txt"><text x="50" y="46">+9 V</text><text x="50" y="526">GND</text><text x="112" y="121">R1 6.8k</text><text x="112" y="228">R2 167k</text><text class="s" x="112" y="248">100+62+5k</text><text x="120" y="399">C1 47n</text><text x="380" y="465">C2 10n</text><text x="488" y="294" >R3 1k</text><text x="488" y="396">LED</text><text x="496" y="214" text-anchor="middle" data-i18n="scopeW">示波器</text>
+          <g class="schem__txt"><text x="50" y="46">+9 V</text><text x="50" y="526">GND</text><text x="112" y="121">R1 6.8k</text><text x="112" y="228">R2 167k</text><text class="s" x="112" y="248">100+62+5k</text><text x="120" y="399">C1 47n</text><text x="380" y="465">C2 10n</text><text x="488" y="294" >R3 1k</text><text x="488" y="396">LED</text><text x="496" y="214" text-anchor="middle" data-i18n="scopeW">示波器</text>
             <text class="ic" x="330" y="317" text-anchor="middle">NE555</text></g>
           <g class="schem__pin"><text x="242" y="180">DIS</text><text x="242" y="285">THR</text><text x="242" y="345">TRG</text><text x="378" y="235" text-anchor="end">OUT</text><text x="270" y="152" text-anchor="middle">VCC</text><text x="350" y="152" text-anchor="middle">RST</text><text x="270" y="410" text-anchor="middle">GND</text><text x="350" y="410" text-anchor="middle">CV</text>
             <text class="n" x="222" y="168" text-anchor="end">7</text><text class="n" x="222" y="273" text-anchor="end">6</text><text class="n" x="222" y="359" text-anchor="end">2</text><text class="n" x="398" y="222">3</text><text class="n" x="278" y="120">8</text><text class="n" x="358" y="120">4</text><text class="n" x="278" y="440">1</text><text class="n" x="358" y="440">5</text></g>
@@ -226,8 +226,8 @@
       <div class="section-head"><h2 id="rec-h" data-i18n="recH">實作紀錄<span class="muted">麵包板實拍與頻率對照</span></h2></div>
       <figure class="rec__photo"><img src="../assets/tens/img/build-photo.webp" width="1800" height="900" alt="實際接好的麵包板：藍色跳線、色環電阻、NE555 與電池扣" data-i18n-alt="altPhoto" loading="lazy"></figure>
       <dl class="rec__nums">
-        <div><dt data-i18n="rCalcK">公式計算</dt><dd>90.1 Hz</dd><dd class="rec__note" data-i18n="rCalc">1 ÷ (0.693 × (R1 + 2R2) × C1)，高電位佔 51%</dd></div>
-        <div><dt data-i18n="rVidK">參考影片量測</dt><dd>92.7 Hz</dd><dd class="rec__note"><span data-i18n="rVid">相同的定時零件值，影片作者</span> <a href="https://www.youtube.com/watch?v=LMS4D4k89hg" target="_blank" rel="noopener">Woody's Hobbies</a></dd></div>
+        <div><dt data-i18n="rCalcK">公式計算</dt><dd>90.1 Hz</dd><dd class="rec__note" data-i18n="rCalc">1 ÷ (0.693 × (R1 + 2R2) × C1)，高電位佔 51%</dd></div>
+        <div><dt data-i18n="rVidK">參考影片量測</dt><dd>92.7 Hz</dd><dd class="rec__note"><span data-i18n="rVid">相同的定時零件值，影片作者</span> <a href="https://www.youtube.com/watch?v=LMS4D4k89hg" target="_blank" rel="noopener">Woody's Hobbies</a></dd></div>
         <div><dt data-i18n="rDiffK">兩者差距</dt><dd>2.9%</dd><dd class="rec__note" data-i18n="rDiff">在一般電阻、電容的誤差範圍內</dd></div>
       </dl>
     </div>
@@ -275,9 +275,9 @@
   </aside>
 </div>
 
-<script src="../assets/tens/page.js?v=20261223f"></script>
+<script src="../assets/tens/page.js?v=20261223h"></script>
 <script src="../assets/site/scroll-keep.js?v=20261216h"></script>
-<script src="../assets/site/i18n.js?v=20261223f"></script>
+<script src="../assets/site/i18n.js?v=20261223h"></script>
 <script type="module" src="../assets/system.js"></script>
 <script type="module" src="../assets/motion/motion.js"></script>
 <script type="module" src="../assets/layout/layout.js"></script>
