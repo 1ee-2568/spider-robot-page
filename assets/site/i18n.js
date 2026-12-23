@@ -55,14 +55,14 @@
     dStand: 'One leg at a time, then front and rear rise',
     dWalk: 'One leg in the air at a time',
     dLoop: 'A slow 45° turn, then walk on',
-    partsH: 'Main parts<span class="muted">Controller · Driver · Servos · Sensor · Buck · Battery</span>',
-    espP: 'The main board: it works out the gait, turns joint angles into PWM pulse widths and sets them on the PCA9685 over I²C. Dual core up to 240 MHz, with Wi-Fi and Bluetooth 4.2.',
+    partsH: 'Main parts<span class="muted"><span>Controller · Driver · Servos<span class="sum-sep"> · </span>Sensor · Buck · Battery</span></span>',
+    espP: 'The main board works out the gait and sends servo pulse widths to the PCA9685 over I²C. Dual core, up to 240 MHz, with Wi-⁠Fi and Bluetooth 4.2.',
     pcaP: 'A 16-channel, 12-bit PWM driver. Twelve of its channels drive the servos, and the ESP32 needs only two I²C wires to reach it.',
     sgP: '9 g micro servos, three on every leg, turning the hip, the upper leg and the lower leg through about 180°.',
-    mpuP: 'A six-axis sensor board (GY-521): it measures the body’s acceleration and rotation on three axes each and sends the real robot’s data back to the ESP32 over I²C, on the same two wires as the PCA9685.',
+    mpuP: 'A six-axis sensor board (GY-521) that reads acceleration and rotation, and sends the real robot’s data to the ESP32 over the same I²C wires.',
     batH: '18650 cells × 2',
     batP: 'Two cells in series make 7.4 V and power the whole robot. Each cell is 18 × 65 mm.',
-    buckP: 'A buck converter: it brings the 7.4 V of the two 18650 cells down to a steady 5 V for the servos, the ESP32 and the MPU6050, up to 5 A.',
+    buckP: 'A buck converter that turns the 7.4 V of the cells into a steady 5 V, up to 5 A, for the servos, the ESP32 and the MPU6050.',
     wiringH: 'Wiring<span class="muted">I²C links the driver and the sensor, 12 PWM lines move the servos</span>',
     wI2c: 'GPIO21 (SDA) and GPIO22 (SCL) on the ESP32 run to both the PCA9685 (0x40) and the MPU6050 (0x68).',
     wPwm: 'Three channels a leg, 12 in all; pulses of 600–2300 µs cover 0–180°.',
@@ -130,7 +130,9 @@
       const k = el.dataset.i18n, asHTML = HTML_KEYS.has(k);
       if (!('zh' in el.dataset)) el.dataset.zh = asHTML ? el.innerHTML : el.textContent;
       const v = en && EN[k] != null ? EN[k] : el.dataset.zh;
-      if (asHTML) el.innerHTML = v; else el.textContent = v;
+      // a pinned step keeps its lines in a span of their own (pinned-chapters): the words go in there, or the step cannot close
+      const box = el.querySelector(':scope > .mo-pc__p-in') || el;
+      if (asHTML) box.innerHTML = v; else box.textContent = v;
     });
     document.querySelectorAll('[data-i18n-aria]').forEach(el => {
       if (!('zhAria' in el.dataset)) el.dataset.zhAria = el.getAttribute('aria-label') || '';
