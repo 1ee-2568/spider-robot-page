@@ -113,7 +113,7 @@
 .wiring__panel {
   --p-h: 100%; min-height: 360px; display: grid;
   /* the diagram's ground in the page's own dark tones (the kit's lit grounds are for light pages) */
-  --ground-bg: var(--p-surface); --ground-surface: #2c2f33; --ground-ink: var(--p-ink); --ground-muted: var(--p-muted); --ground-accent: #ff4a1f;
+  --ground-bg: var(--p-surface); --ground-surface: #24272b; --ground-ink: var(--p-ink); --ground-muted: var(--p-muted); --ground-accent: #ff4a1f;
 }
 /* one track that never grows past the column: the diagram's own min-content must not widen the page on a narrow phone */
 .wiring__panel { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; }
@@ -161,7 +161,7 @@
       animation: sr-wipe linear both; animation-timeline: view(); animation-range: entry 0% entry 100%;
     }
     /* the closing photo widens from the middle to the wrap */
-    .close__media { animation: sr-widen linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+    .close__media { animation: sr-widen linear both; animation-timeline: view(); animation-range: entry 0% entry 85%; }
   }
 }
 @keyframes sr-hero-out { to { opacity: 0; filter: blur(8px); } }
@@ -192,10 +192,10 @@ main > #parts.is-live > .mo-pc__grid { flex: none; }
 #parts.is-live .mo-pc__steps { align-content: start; }      /* moment.js holds the list at its longest step */
 #parts .mo-pc__p-in { text-wrap: pretty; }
 /* where the English summary needs two lines it breaks between its two halves, with no dot left hanging */
-@media (max-width: 639px), (min-width: 1024px) and (max-width: 1279px) { .sum-sep { display: block; height: 0; overflow: hidden; } }
+@media (max-width: 639px), (min-width: 1024px) { .sum-sep { display: block; height: 0; overflow: hidden; } }
 main > #parts.is-live { height: calc((var(--mo-hold) + 1) * 100svh); min-height: 0; }
 /* ------------------------------------------------------------ parts: cut-out parts on a dark stage (no box behind them) */
-#parts .mo-pc__visuals.frame { border: 0; background: radial-gradient(60% 55% at 50% 55%, #2a2c30, transparent 72%); }
+#parts .mo-pc__visuals.frame { border: 0; background: radial-gradient(60% 55% at 50% 55%, #22252a, transparent 72%); }
 /* a soft light behind each part lifts it off the page (a background, so the chapters' own positioning is untouched) */
 #parts .mo-pc__visual { background: radial-gradient(closest-side, rgb(255 255 255 / .06), rgb(255 106 61 / .03) 55%, transparent) no-repeat center / 80% 84%; }
 #parts .mo-pc__visual > img { object-fit: contain; filter: drop-shadow(0 24px 32px rgb(0 0 0 / .55)); }
@@ -213,7 +213,7 @@ main > #parts.is-live { height: calc((var(--mo-hold) + 1) * 100svh); min-height:
 
 /* ------------------------------------------------------------ the footer's copper glow (the owner's reference:
    warm sand #EDD4BA into copper #B5633A and #472B24), rising from the bottom-left corner behind the links and the
-   legal row. Its dark part is the page's own ground (#18191b), so the glow grows out of the page with no seam;
+   legal row. Its dark part is the page's own ground, so the glow grows out of the page with no seam;
    the brightest sand sits below the last line, so the words stay on the darker copper. */
 footer.closing {
   background:
@@ -239,7 +239,7 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
 }
 @media (max-width: 639px) { main > #demo { min-height: 0; } }.demo__card {
   position: relative; border-radius: var(--r-lg); border: 1px solid var(--line); padding: var(--s-5);
-  background: radial-gradient(70% 70% at 50% 62%, #26282c, var(--p-surface) 75%);
+  background: radial-gradient(70% 70% at 50% 62%, #212429, var(--p-surface) 75%);
 }
 .demo__card > h3, .demo__card > p { position: relative; z-index: 2; margin: 0; }
 .demo__card > h3 { font: 500 var(--t-card)/1.2 var(--font-mono); letter-spacing: -0.01em; }
@@ -272,7 +272,7 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
 .demo__pop {
   position: absolute; z-index: 1; box-sizing: border-box; overflow: hidden; cursor: zoom-out;
   padding: var(--s-5); border-radius: var(--r-lg); border: 1px solid transparent;
-  background: radial-gradient(70% 70% at 50% 62%, #2a2c31, var(--p-surface) 75%) border-box;
+  background: radial-gradient(70% 70% at 50% 62%, #23262b, var(--p-surface) 75%) border-box;
 }
 /* in motion demo.js clips it; the border and the shadow (costly to repaint) come in once it has settled */
 .demo__pop.is-settled { border-color: color-mix(in oklab, var(--p-ink) 18%, transparent); box-shadow: 0 24px 64px rgb(0 0 0 / .5); transition: border-color 200ms ease, box-shadow 200ms ease; }
@@ -436,3 +436,37 @@ main > #wiring:has([data-wiring]) { height: auto; min-height: 0; }
 .wf-t--name { font-family: var(--font-text); fill: var(--p-muted); font-weight: 400; }
 
 @media (prefers-reduced-motion: reduce) { .wf-steps { display: none; } .wf-net .wf-w { opacity: .9; } }
+
+
+/* ------------------------------------------------------------ finish: the hero's black runs down the whole page, and
+   each section gives its one subject the room (large titles, large parts, a whole closing picture) */
+.heads .section h2[data-i18n], .closing__cta h2 { font-size: clamp(34px, 2.2vw + 26px, 68px); line-height: 1.05; }
+/* the viewer: a warm floor light in the accent under the model */
+#model .viewer.fill {
+  background:
+    radial-gradient(46% 34% at 50% 74%, color-mix(in oklab, var(--p-accent) 13%, transparent), transparent 100%),
+    radial-gradient(70% 80% at 50% 45%, #23262b, transparent 78%),
+    var(--p-surface);
+}
+/* a wide demo card: the words at the left, the motion large at the right (demo.js frames it the same way) */
+@media (min-width: 1024px) and (orientation: landscape) {
+  #demo [data-demo-wide] .demo__card > p { max-width: min(30ch, 38%); text-wrap: balance; }
+}
+/* the parts: from a laptop up the picture takes seven columns of twelve, centred on the list */
+@media (min-width: 1280px) {
+  main #parts[data-moment].is-live > .mo-pc__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+}
+#parts.is-live .mo-pc__step h3 { transform-origin: 0 60%; transition: color 300ms ease, transform 420ms cubic-bezier(.2, .7, .2, 1); }
+#parts.is-live .mo-pc__step.is-on h3 { transform: scale(1.22); }
+#parts.is-live .mo-pc__step.is-on p { color: color-mix(in oklab, var(--p-ink) 80%, transparent); }
+@media (hover: hover) and (pointer: fine) { .menu-card .frame__img { transition: transform 400ms cubic-bezier(.2, .7, .2, 1); } .menu-card:hover .frame__img { transform: scale(1.04); } }
+/* the close: the whole subject in a wide picture, its edges falling into the page */
+@media (min-width: 640px) {
+  footer.closing { height: auto; min-height: 100svh; }
+  footer.closing > .wrap { height: auto; grid-template-rows: auto auto; }
+  .closing__cta > .close__media { flex: none; aspect-ratio: 32 / 15; }
+}
+.close__media::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(64% 85% at 48% 52%, transparent 38%, rgb(14 15 17 / .86) 100%); box-shadow: inset 0 0 0 1px var(--line); }
+.closing__cta .t-lead { text-wrap: pretty; }
+.close--photo .close__media > img { object-position: 50% 55%; filter: brightness(.9) contrast(1.04); }
