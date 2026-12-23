@@ -29,6 +29,7 @@ window.I18N_PAGE = { html: ['recH'], en: {
   pAll: 'Whole build', pBoard: 'Breadboard', pRes: 'Resistors', pCap: 'Capacitors', pBat: 'Battery',
   demoH: 'In motion -<span class="muted">One cycle, slowed about 400 times</span>',
   dCharge: 'Through R1 and R2 into C1', dDis: 'C1 through R2 to pin 7; white: supply via R1', dOut: 'Pin 3 high, LED on', dScope: 'Capacitor voltage and pin 3',
+  modelH: '3D model -<span class="muted">Drag to turn, pick a part</span>',
   partsH: 'Main parts -<span class="muted">Timer, R and C, LED, battery</span>',
   icP: 'A timer IC wired as an astable oscillator: the capacitor swings between 3 V and 6 V and pin 3 follows with a square wave.',
   resH: 'Resistors × 5', resP: 'R1 is 6.8 kΩ; R2 is 100 k, 62 k and 5 k in series, 167 kΩ. Together they set the frequency. R3, 1 kΩ, limits the LED current.',
