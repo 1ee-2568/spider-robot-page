@@ -35,7 +35,6 @@ main > #record { height: auto; min-height: 0; }
 .rec__note a { color: var(--p-ink); text-underline-offset: 3px; }
 @media (max-width: 1023px) { .schem-panel { grid-column: 1 / -1; height: auto; min-height: 0; aspect-ratio: 1; max-width: 640px; margin-top: var(--s-5); } main > #wiring { height: auto; } main > #wiring > .wrap > .wiring { flex: none; height: auto; } }
 @media (max-width: 639px) {
-  main > #parts[data-moment] { height: auto; min-height: 0; }
   main > #wiring { min-height: 0; } .schem-panel { margin-top: var(--s-5); } .schem { inset: var(--s-2); width: calc(100% - 2 * var(--s-2)); height: calc(100% - 2 * var(--s-2)); }
   .rec__photo img { aspect-ratio: 4 / 3; object-position: 70% 50%; }
   .rec__nums { grid-template-columns: 1fr; gap: var(--s-5); }
