@@ -306,3 +306,56 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
 @media (hover: hover) and (pointer: fine) { .project:hover .project__pic { border-color: color-mix(in oklab, var(--p-ink) 45%, transparent); } }
 /* the wiring diagram runs all the time it is on screen; like the other visuals here it carries no pause button */
 .wiring__panel .loop-pause { display: none; }
+
+/* ------------------------------------------------------------ wiring, drawn by wiring.js from the owner's schematic */
+main > #wiring { height: auto; min-height: 0; }
+.wiring2 { display: grid; gap: var(--s-6); }
+.wf { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--p-surface); padding: clamp(16px, 2.2vw, 32px); }
+.wf__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.wf__svg--narrow { display: none; }
+@media (max-width: 639px) { .wf__svg--wide { display: none; } .wf__svg--narrow { display: block; } .wf { padding: 10px 6px; } }
+.wiring2__rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7, 48px); }
+@media (max-width: 1023px) { .wiring2__rows { grid-template-columns: 1fr; } }
+.wf-note { margin: 0; font-size: var(--t-small); color: var(--p-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.wf-k { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.wf-sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 6px; }
+.wf-sw--b { background: #8b4a1c; } .wf-sw--r { background: #f0545a; } .wf-sw--o { background: #f39026; }
+
+.wf { --v5: #f0545a; --v3: #f39026; --gnd: #9a9da3; --sda: #3d8cf0; --scl: #27ad74; --pwm: #a866f0; }
+.wf-box { fill: #26292d; stroke: #3d4046; stroke-width: 1.5; }
+.wf-box--psu { fill: #2c2524; stroke: #6a4440; }
+.wf-box--leg { fill: #2a2533; stroke: #5d4a7c; }
+.wf-block { fill: #1f7a4d; }
+.wf-rule { stroke: #44474d; stroke-width: 1; fill: none; }
+.wf-halo { fill: none; stroke: var(--p-surface); stroke-width: 9; stroke-linejoin: round; }
+.wf__svg--narrow .wf-halo { stroke-width: 5; }
+.wf-w { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.wf__svg--narrow .wf-w { stroke-width: 2; }
+.wf-v5 { stroke: var(--v5); } .wf-v3 { stroke: var(--v3); } .wf-gnd { stroke: var(--gnd); } .wf-sda { stroke: var(--sda); } .wf-scl { stroke: var(--scl); } .wf-pwm { stroke: var(--pwm); }
+.wf-nc { stroke: #5e6167; stroke-width: 2.5; }
+.wf-ground { fill: none; stroke: var(--gnd); stroke-width: 3.5; stroke-linecap: round; }
+.wf__svg--narrow .wf-ground { stroke-width: 2.4; }
+.wf-dot--v5 { fill: var(--v5); } .wf-dot--v3 { fill: var(--v3); } .wf-dot--gnd { fill: var(--gnd); } .wf-dot--sda { fill: var(--sda); } .wf-dot--scl { fill: var(--scl); } .wf-dot--pwm { fill: var(--pwm); } .wf-dot--ink { fill: var(--p-ink); }
+.wf-t { fill: var(--p-ink); font-family: var(--font-text); font-size: var(--fs); dominant-baseline: middle; }
+.wf-t--legend { font-size: var(--sub); font-weight: 500; }
+.wf-t--title { font-size: var(--title); font-weight: 600; }
+.wf-t--leg { font-size: var(--leg); }
+.wf-t--sub, .wf-t--s { font-size: var(--sub); fill: var(--p-muted); }
+.wf-t--pin { font-weight: 500; }
+.wf-t--muted { fill: var(--p-muted); font-weight: 400; }
+.wf-t--b { font-weight: 600; font-size: var(--sub); }
+.wf-t--v5 { fill: var(--v5); } .wf-t--pwm { fill: #c49af5; } .wf-t--on { fill: #fff; }
+.wf-t--ch { font-size: var(--ch); font-weight: 600; fill: #b98af2; }
+
+/* the currents: dashes running along each wire, the direction it carries */
+.wf-f { fill: none; stroke-linecap: round; stroke-width: 4.5; animation: wf-run var(--t) linear infinite; }
+.wf__svg--narrow .wf-f { stroke-width: 2.4; }
+.wf-f--v5 { stroke: #ffc2c4; } .wf-f--v3 { stroke: #ffd7a8; } .wf-f--sda { stroke: #bcd9ff; } .wf-f--scl { stroke: #b6f0d6; }
+.wf-f--pwm { stroke: #f1e2ff; animation-duration: 2s; animation-timing-function: cubic-bezier(.4, 0, .6, 1); filter: drop-shadow(0 0 4px #b77cf5); }
+@keyframes wf-run { to { stroke-dashoffset: var(--p); } }
+.wf-f--pwm { stroke-dasharray: 0 1 !important; animation-name: wf-pulse; }
+@keyframes wf-pulse { 0% { stroke-dasharray: 0 10000; stroke-dashoffset: 0; } 2% { stroke-dasharray: 26 10000; } 30% { stroke-dasharray: 26 10000; stroke-dashoffset: -600; opacity: 1; } 31%, 100% { stroke-dasharray: 26 10000; stroke-dashoffset: -600; opacity: 0; } }
+.wf-t--ch { animation: wf-ch 2s linear infinite; }
+@keyframes wf-ch { 0%, 100% { fill: #b98af2; } 4% { fill: #fbf4ff; filter: drop-shadow(0 0 6px #c08bff); } 18% { fill: #b98af2; filter: none; } }
+.wf.is-off :is(.wf-f, .wf-t--ch) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .wf-f { display: none; } .wf-t--ch { animation: none; } }

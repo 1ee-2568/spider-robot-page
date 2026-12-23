@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="assets/site/site.css?v=20261216g">
+<link rel="stylesheet" href="assets/site/site.css?v=20261223b">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -204,27 +204,22 @@
     </div>
   </section>
 
-  <!-- WIRING: one I2C bus to the driver, 3 PWM lines per leg, the 2S pack through a buck converter -->
+  <!-- WIRING: the owner's schematic: 5 V adapter, ESP32, PCA9685 and MPU6050 on one I2C bus, 12 servos -->
   <section class="section" id="wiring" aria-labelledby="wiring-h">
     <div class="wrap">
       <div class="section-head">
         <h2 id="wiring-h" data-i18n="wiringH">接線 -<span class="muted">I²C 進，12 路 PWM 出</span></h2>
       </div>
-      <div class="grid grid--top fill wiring">
-        <ul class="rows span-6">
-          <li><span class="rows__name">I²C</span><p data-i18n="wI2c">ESP32 的 SDA、SCL 接到 PCA9685，由它產生 12 路舵機訊號。</p></li>
+      <div class="wiring wiring2">
+        <!-- the owner's schematic, drawn by assets/site/wiring.js (two layouts: wide and phone), currents running on it -->
+        <div class="wf" data-wiring role="img" aria-label="接線圖"></div>
+        <ul class="rows wiring2__rows">
+          <li><span class="rows__name">I²C</span><p data-i18n="wI2c">ESP32 的 GPIO21（SDA）、GPIO22（SCL）並聯接到 PCA9685（0x40）與 MPU6050（0x68）。</p></li>
           <li><span class="rows__name">PWM</span><p data-i18n="wPwm">每腳 3 個通道，共 12 路；脈寬 600–2300 µs 對應 0–180°。</p></li>
-          <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">兩顆 18650 串聯（7.4 V）經降壓模組穩壓，接到 PCA9685 的 V+ 端子供電給舵機；所有電路共地。</p></li>
+          <li><span class="rows__name" data-i18n="wPowK">電源</span><p data-i18n="wPow">5V 變壓器接 PCA9685 的 V+ 端子供電給舵機，也接 ESP32 的 VIN 與 MPU6050；PCA9685 的邏輯電源取自 ESP32 的 3V3；所有接地相連。變壓器建議 3A 以上，12 顆 SG90 同時出力時電流很大。</p></li>
+          <li><span class="rows__name">IMU</span><p data-i18n="wImu">MPU6050（GY-521）量測傾角與加速度；AD0 接地，位址 0x68；XDA、XCL、INT 不接。</p></li>
         </ul>
-        <div class="panel span-6 start-7 wiring__panel">
-          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","phoneLoop":true,"hoverPlay":false,"motion":{"cycle":3.4,"rest":0.5,"lead":0},"curve":"curve","alt":"ESP32 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前腿","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"右前腿","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"左後腿","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"右後腿","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
-          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","phoneLoop":true,"hoverPlay":false,"motion":{"cycle":3.4,"rest":0.5,"lead":0},"curve":"curve","alt":"The ESP32 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32","icon":"ui:circuit-board","meta":"I²C"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"Front left","icon":"ui:cable","meta":"CH 12–14","done":true},{"label":"Front right","icon":"ui:cable","meta":"CH 8–10","done":true},{"label":"Rear left","icon":"ui:cable","meta":"CH 4–6","done":true},{"label":"Rear right","icon":"ui:cable","meta":"CH 0–2","done":true}]}</script></div>
-        </div>
-        <!-- a phone gets the same diagram, kept horizontal with pill labels, short names so it fits 342px -->
-        <div class="panel wiring__panel wiring__panel--phone">
-          <div class="dg" data-diagram data-lang-only="zh"><script type="application/json">{"layout":"lanes","phoneLoop":true,"hoverPlay":false,"motion":{"cycle":3.4,"rest":0.5,"lead":0},"orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"ESP32 經 I²C 把指令送到 PCA9685，再分成四條腿各 3 路舵機訊號。","input":{"label":"ESP32","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"左前","meta":"12–14","kindCompact":"pill","done":true},{"label":"右前","meta":"8–10","kindCompact":"pill","done":true},{"label":"左後","meta":"4–6","kindCompact":"pill","done":true},{"label":"右後","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
-          <div class="dg" data-diagram data-lang-only="en"><script type="application/json">{"layout":"lanes","phoneLoop":true,"hoverPlay":false,"motion":{"cycle":3.4,"rest":0.5,"lead":0},"orient":"v","curve":"curve","sizeCompact":[6,5],"alt":"The ESP32 sends commands over I2C to the PCA9685, which splits them into three servo lines for each of the four legs.","input":{"label":"ESP32","icon":"ui:circuit-board","kindCompact":"pill"},"core":{"label":"PCA9685","icon":"ui:microchip"},"lanes":[{"label":"FL","meta":"12–14","kindCompact":"pill","done":true},{"label":"FR","meta":"8–10","kindCompact":"pill","done":true},{"label":"RL","meta":"4–6","kindCompact":"pill","done":true},{"label":"RR","meta":"0–2","kindCompact":"pill","done":true}]}</script></div>
-        </div>
+        <p class="wf-note"><span data-i18n="wWire">SG90 舵機線色</span> <span class="wf-k"><i class="wf-sw wf-sw--b"></i><span data-i18n="wBrown">棕 = GND</span></span> <span class="wf-k"><i class="wf-sw wf-sw--r"></i><span data-i18n="wRed">紅 = V+</span></span> <span class="wf-k"><i class="wf-sw wf-sw--o"></i><span data-i18n="wOrange">橘 = 訊號</span></span></p>
       </div>
     </div>
   </section>
@@ -274,13 +269,14 @@
 
 <!-- i18n: a classic script, so it rewrites the words before the modules below (motion.js splits the h1) -->
 <script src="assets/site/scroll-keep.js?v=20261215h"></script>
-<script src="assets/site/i18n.js?v=20261215h"></script>
+<script src="assets/site/i18n.js?v=20261223a"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js?v=20261216g"></script>
 <script type="module" src="assets/site/hero-ascii.js?v=20261215h"></script>
 <script type="module" src="assets/site/viewer.js?v=20261215h"></script>
+<script type="module" src="assets/site/wiring.js?v=20261223b"></script>
 <script type="module" src="assets/site/demo.js?v=20261216d"></script>
 <script type="module" src="assets/site/side-panel.js?v=20261215g"></script>
 </body>
