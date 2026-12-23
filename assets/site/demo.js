@@ -324,6 +324,8 @@ async function mount() {
   function resize() {
     const r = root.getBoundingClientRect();
     W = r.width; H = r.height;
+    wide = matchMedia('(min-width: 1024px) and (orientation: landscape)').matches;
+    root.toggleAttribute('data-demo-wide', wide);
     // the square can be very large: keep the canvas near 2.4 million pixels at most (four live 3D views)
     const budget = Math.sqrt(2.4e6 / Math.max(1, W * H));
     renderer.setPixelRatio(Math.max(1, Math.min(coarse ? 1.25 : 1.5, window.devicePixelRatio || 1, budget)));
@@ -332,6 +334,7 @@ async function mount() {
     if (view.open) { measure(); size(); if (view.busy) view.to = view.kTo ? square() : cardRect(view.open); else view.rect = square(); place(); }
   }
   const lookAt = new THREE.Vector3();
+  let wide = false;
   function shoot(s, x, y, w, h, t) {        // one stage into one rectangle of the canvas (y from the bottom)
     pose(s, FORCE_T != null ? FORCE_T : reduced ? STILL[s.act] : Math.max(0, t));
     // the camera: a narrow frame pulls back; the loop's camera follows the robot round its path
@@ -340,12 +343,14 @@ async function mount() {
     if (s.act === 'loop') lookAt.add(s.rig.position);
     // a short card: the robot (about .32 to .88 of the height) moves down, a little smaller, so it clears the words
     const head = s === view.open ? s.head + (view.head - s.head) * view.k : s.head;
-    const k = Math.max(.5, Math.min(1, (.97 * h - head) / (.56 * h)));
-    const down = Math.max(0, head + 2 - (.5 - .18 * k) * h);
+    // a wide card (a landscape screen from 1024px): the robot stands large at the right, beside the words
+    const beside = wide && w / h > 1.7;
+    const k = beside ? 1.3 : Math.max(.5, Math.min(1, (.97 * h - head) / (.56 * h)));
+    const down = beside ? -.05 * h : Math.max(0, head + 2 - (.5 - .18 * k) * h), right = beside ? .15 * w : 0;
     s.camera.position.copy(lookAt).addScaledVector(s.offset, f / k);
     s.camera.lookAt(lookAt);
     if (Math.abs(s.aspect - w / h) > 0.01) { s.aspect = w / h; s.camera.aspect = s.aspect; }
-    s.camera.setViewOffset(w, h, 0, -down, w, h);          // also updates the projection
+    s.camera.setViewOffset(w, h, -right, -down, w, h);          // also updates the projection
     renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
     renderer.render(s.scene, s.camera);
   }

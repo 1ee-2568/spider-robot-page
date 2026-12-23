@@ -4,7 +4,7 @@
 :root[data-lang="en"] .hero--ascii h1 .tens-sub { letter-spacing: -.03em; }
 #parts .mo-pc__visual { background: radial-gradient(closest-side, rgb(255 255 255 / .06), rgb(34 211 197 / .035) 55%, transparent) no-repeat center / 80% 84%; }
 
-.close__media img { object-position: 50% 30%; }
+.close--photo .close__media > img { object-position: 50% 54%; }
 footer.closing {
   background:
     radial-gradient(34% 17% at 0% 108%, rgb(170 240 228 / .8) 0%, rgb(92 200 188 / .5) 45%, rgb(60 160 150 / 0) 100%),
@@ -39,6 +39,12 @@ main > #record { height: auto; min-height: 0; }
   main > #wiring { min-height: 0; } .schem-panel { margin-top: var(--s-5); } .schem { inset: var(--s-2); width: calc(100% - 2 * var(--s-2)); height: calc(100% - 2 * var(--s-2)); }
   .rec__photo img { aspect-ratio: 4 / 3; object-position: 70% 50%; }
   .rec__nums { grid-template-columns: 1fr; gap: var(--s-5); }
+}
+/* beside the schematic the four notes share its height, at reading size */
+@media (min-width: 1280px) and (min-height: 760px) {
+  #wiring .rows { height: 100%; display: grid; grid-auto-rows: minmax(0, 1fr); }
+  #wiring .rows > li { align-items: center; }
+  #wiring .rows > li > p { font-size: var(--t-lead); text-wrap: pretty; }
 }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
   #rec-h { animation: sr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
