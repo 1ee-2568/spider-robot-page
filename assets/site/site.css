@@ -190,10 +190,19 @@ html { scrollbar-color: #3a3c40 var(--p-bg); accent-color: var(--p-accent); care
 /* a soft light behind each part lifts it off the page (a background, so the chapters' own positioning is untouched) */
 #parts .mo-pc__visual { background: radial-gradient(closest-side, rgb(255 255 255 / .06), rgb(255 106 61 / .03) 55%, transparent) no-repeat center / 80% 84%; }
 #parts .mo-pc__visual > img { object-fit: contain; filter: drop-shadow(0 24px 32px rgb(0 0 0 / .55)); }
-/* the two boards are bright product shots: dimmed toward the dark page so they sit in it */
-#parts .mo-pc__visual > img:is([data-subject="ESP32-S1 DevKit"], [data-subject="PCA9685 board"]) {
+/* the three boards are bright product shots: dimmed toward the dark page so they sit in it */
+#parts .mo-pc__visual > img:is([data-subject="ESP32-S1 DevKit"], [data-subject="PCA9685 board"], [data-subject="MPU6050 board"]) {
   filter: brightness(.86) saturate(.88) drop-shadow(0 24px 32px rgb(0 0 0 / .55));
 }
+
+/* five cards in the parts menu: five equal columns on one row */
+@media (min-width: 1024px) {
+  .nav__menu .grid:has(> .menu-card:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .nav__menu .grid:has(> .menu-card:nth-child(5)) > .menu-card { grid-column: auto / span 1; align-content: start; }
+  .nav__menu .grid:has(> .menu-card:nth-child(5)) .frame__img { object-fit: contain; }
+}
+/* the list of parts breaks after a comma, never inside a word */
+#parts-h > .muted { word-break: keep-all; }
 
 /* ------------------------------------------------------------ the footer's copper glow (the owner's reference:
    warm sand #EDD4BA into copper #B5633A and #472B24), rising from the bottom-left corner behind the links and the
