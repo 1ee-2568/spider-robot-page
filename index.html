@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
-<link rel="stylesheet" href="assets/site/site.css?v=20261223c">
+<link rel="stylesheet" href="assets/site/site.css?v=20261223d">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -110,7 +110,7 @@
   </div>
 </header>
 
-<main id="top">
+<main id="top" class="heads">
   <!-- HERO (the owner's sketch): "Spider Robot" set large at the top left, the kind and one line under it,
        a close-up render of one leg filling the right and running off the bottom, its bright parts turning
        into glowing characters (hero-ascii.js); a scroll cue at the foot. Phone: the words on top, the leg below. -->
@@ -137,7 +137,7 @@
   <section class="section" id="model" aria-labelledby="model-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="model-h" data-i18n="modelH">3D 模型 -<span class="muted">拖曳旋轉，點選零件</span></h2>
+        <h2 id="model-h" data-i18n="modelH">3D 模型<span class="muted">拖曳旋轉，點選零件</span></h2>
       </div>
       <div class="viewer fill" data-viewer>
         <div class="viewer__canvas" tabindex="0" role="group" aria-label="3D 模型檢視器：方向鍵旋轉，加減鍵縮放" data-i18n-aria="viewerLabel">
@@ -164,7 +164,7 @@
   <section class="section" id="demo" aria-labelledby="demo-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="demo-h" data-i18n="demoH">動作示範 -<span class="muted">照韌體的流程播放</span></h2>
+        <h2 id="demo-h" data-i18n="demoH">動作示範<span class="muted">照韌體的流程播放</span></h2>
       </div>
       <div class="demo fill" data-demo>
         <div class="demo__grid">
@@ -181,7 +181,7 @@
   <section class="section" id="parts" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="parts-h">
     <div class="wrap mo-pc__grid">
       <div class="mo-pc__text">
-        <h2 id="parts-h" data-i18n="partsH">主要零件 -<span class="muted">主控、驅動、舵機、感測、電池</span></h2>
+        <h2 id="parts-h" data-i18n="partsH">主要零件<span class="muted">主控 · 驅動 · 舵機 · 感測 · 電池</span></h2>
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
             <h3>ESP32-S1 DevKit</h3>
@@ -218,11 +218,11 @@
   <section class="section" id="wiring" aria-labelledby="wiring-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="wiring-h" data-i18n="wiringH">接線 -<span class="muted">I²C 進，12 路 PWM 出</span></h2>
+        <h2 id="wiring-h" data-i18n="wiringH">接線<span class="muted">I²C 連接驅動與感測，12 路 PWM 控制舵機</span></h2>
       </div>
       <div class="wiring wiring2">
         <!-- the owner's schematic, drawn by assets/site/wiring.js (two layouts: wide and phone), currents running on it -->
-        <div class="wf" data-wiring role="img" aria-label="接線圖"></div>
+        <div class="wf" data-wiring></div>
         <ul class="rows wiring2__rows">
           <li><span class="rows__name">I²C</span><p data-i18n="wI2c">ESP32 的 GPIO21（SDA）、GPIO22（SCL）並聯接到 PCA9685（0x40）與 MPU6050（0x68）。</p></li>
           <li><span class="rows__name">PWM</span><p data-i18n="wPwm">每腳 3 個通道，共 12 路；脈寬 600–2300 µs 對應 0–180°。</p></li>
@@ -279,14 +279,14 @@
 
 <!-- i18n: a classic script, so it rewrites the words before the modules below (motion.js splits the h1) -->
 <script src="assets/site/scroll-keep.js?v=20261215h"></script>
-<script src="assets/site/i18n.js?v=20261223c"></script>
+<script src="assets/site/i18n.js?v=20261223d"></script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js?v=20261216g"></script>
 <script type="module" src="assets/site/hero-ascii.js?v=20261215h"></script>
 <script type="module" src="assets/site/viewer.js?v=20261215h"></script>
-<script type="module" src="assets/site/wiring.js?v=20261223b"></script>
+<script type="module" src="assets/site/wiring.js?v=20261223d"></script>
 <script type="module" src="assets/site/demo.js?v=20261216d"></script>
 <script type="module" src="assets/site/side-panel.js?v=20261215g"></script>
 </body>
