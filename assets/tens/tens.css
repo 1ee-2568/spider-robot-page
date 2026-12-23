@@ -47,7 +47,7 @@ main > #record { height: auto; min-height: 0; }
 }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
   #rec-h { animation: sr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-  .schem-panel { animation: sr-wipe linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  .schem-panel { animation: sr-wipe linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
   /* stacked, the panel is most of a screen tall: it is whole by the time a third of it shows */
   @media (max-width: 1023px) { .schem-panel { animation-range: entry 0% entry 35%; } }
 } }

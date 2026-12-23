@@ -507,3 +507,11 @@ footer.closing.closing--links > .wrap { display: block; height: auto; }
   }
 }
 @keyframes parts-along { from { transform: scaleX(.17); } to { transform: none; } }
+
+/* ------------------------------------------------------------ the computer: less empty ground between sections, so
+   the viewer, the demos and the schematic, which fill what a screen leaves, grow by as much */
+@media (min-width: 1024px) {
+  :root { --padt: 104px; --padb: 32px; }
+  #model .section-head, #demo .section-head { margin-bottom: var(--s-6); }
+  #parts .mo-pc__step p { font-size: 17px; }
+}
