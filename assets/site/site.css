@@ -281,7 +281,7 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
 
 /* section headings: the title with a dash, its summary on the line below */
 .section h2[data-i18n] > .muted { display: block; }
-/* the robot page: the summary is a line of its own, at reading size, led in by a short accent rule */
+/* the summary is a line of its own, at reading size, led in by a short accent rule */
 .heads .section h2[data-i18n] > .muted {
   display: flex; align-items: flex-start; gap: 14px; margin-top: 16px; text-wrap: pretty; word-break: keep-all;
   font: 400 clamp(16px, .5vw + 14px, 21px)/1.5 var(--font-text); letter-spacing: .01em;
@@ -319,7 +319,8 @@ footer.closing .footer__legal, footer.closing .footer__legal a { color: rgb(239 
 .wiring__panel .loop-pause { display: none; }
 
 /* ------------------------------------------------------------ wiring, drawn by wiring.js from the owner's schematic */
-main > #wiring { height: auto; min-height: 0; }
+/* (the robot page alone: the TENS page has a #wiring of its own, one screen tall) */
+main > #wiring:has([data-wiring]) { height: auto; min-height: 0; }
 .wiring2 { display: grid; gap: var(--s-6); }
 .wiring2__rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7, 48px); }
 @media (max-width: 1023px) { .wiring2__rows { grid-template-columns: 1fr; } }
