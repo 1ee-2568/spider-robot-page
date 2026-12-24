@@ -51,3 +51,13 @@ main > #record { height: auto; min-height: 0; }
   /* stacked, the panel is most of a screen tall: it is whole by the time a third of it shows */
   @media (max-width: 1023px) { .schem-panel { animation-range: entry 0% entry 35%; } }
 } }
+/* the build log: from a tablet up the photo takes seven columns and the three figures stand beside it */
+@media (min-width: 768px) {
+  #record > .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(32px, 5vw, 72px); align-items: stretch; }
+  #record > .wrap > .section-head { grid-column: 1 / -1; }
+  #record .rec__photo { align-self: center; }
+  #record .rec__photo img { aspect-ratio: 3 / 2; object-position: 72% 50%; }
+  #record .rec__nums { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; align-content: space-evenly; }
+  #record .rec__nums > * + * { border-top: 1px solid var(--line); padding-top: clamp(14px, 2vw, 24px); margin-top: clamp(14px, 2vw, 24px); }
+}
+@media (max-width: 767px) { #record .rec__photo { max-width: 420px; } }
