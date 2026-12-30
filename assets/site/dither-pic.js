@@ -1,9 +1,10 @@
 /*
-  dither-pic.js: a render drawn the way the robot page's first screen draws its leg, but without any
-  characters or code: a soft dim copy, the render ordered-dithered (8x8 Bayer) in the robot's own colours,
-  a slow diagonal wave of light over it, colour streaks drifting sideways, a glow; the pointer lifts what
-  is under it. One canvas over the <img> of each [data-dither]; ~30 fps while on screen, one still frame
-  under reduced motion. The <img> stays as the picture without script.
+  dither-pic.js: a render drawn the way the robot page's first screen draws its leg, without the character
+  grid and without the soft copy or the colour streaks: the render ordered-dithered (8x8 Bayer) in the
+  robot's own colours, a slow diagonal wave of light over it, a faint glow, and behind it the firmware's
+  lines flowing sideways as behind the first screen; the pointer lifts what is under it. One canvas over
+  the <img> of each [data-dither]; ~30 fps while on screen, one still frame under reduced motion. The <img>
+  stays as the picture without script.
 */
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -21,15 +22,24 @@ const DCOL = [
   { hue: [70, 72, 78], deep: [34, 36, 40], lit: [120, 124, 132] },      // the dark board
 ];
 
-function blurred(src, PW, PH, n, [x, y, w, h]) {
-  let c = document.createElement('canvas');
-  c.width = Math.max(1, PW >> 1); c.height = Math.max(1, PH >> 1);
-  let g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, x / 2, y / 2, w / 2, h / 2);
-  for (let i = 1; i < n; i++) { const d = document.createElement('canvas'); d.width = Math.max(1, c.width >> 1); d.height = Math.max(1, c.height >> 1); const dg = d.getContext('2d'); dg.imageSmoothingQuality = 'high'; dg.drawImage(c, 0, 0, d.width, d.height); c = d; }
-  const o = document.createElement('canvas'); o.width = PW; o.height = PH;
-  const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, 0, 0, PW, PH);
-  return o;
-}
+// the flowing code behind the picture, as behind the first screen: lines of the robot's own firmware
+const CODE = [
+  'Adafruit_PWMServoDriver pwm(0x40);',
+  'constexpr uint16_t SERVO_MIN_US = 600;  constexpr uint16_t SERVO_MAX_US = 2300;',
+  'const uint8_t legs[4][3] = { {12, 13, 14}, {8, 9, 10}, {4, 5, 6}, {0, 1, 2} };',
+  'const float HOME[4][3] = { {98, 155, 160}, {94, 17, 25}, {92, 22, 25}, {98, 155, 160} };',
+  'const uint8_t ORDER[4] = {0, 3, 1, 2};   // A D B C',
+  'constexpr uint16_t READY_MS = 800;  constexpr uint16_t LIFT_MS = 200;  constexpr uint16_t SWING_MS = 400;',
+  'float hipAng(uint8_t l, float x) { return CENTER[l] + DIR[l] * x; }',
+  'float e = u * u * (3.0f - 2.0f * u);',
+  'uint16_t us = SERVO_MIN_US + (uint16_t)(angle * (SERVO_MAX_US - SERVO_MIN_US) / 180.0f + 0.5f);',
+  'if (l == s) x[l] = S;  else x[l] -= 2 * S / 3;',
+  'struct StablePose { float a[3]; uint16_t ms; };   // shift, lift, swing, set down',
+  'balance = P * err + I * sum + D * rate;   // every 20 ms',
+  'case \'r\': reload(); break;  case \'t\': stand(); break;  case \'w\': cmdWalk(); break;',
+  'r.ang[0] = WalkLog::pack(imu.roll, 100);  r.ang[1] = WalkLog::pack(imu.pitch, 100);',
+];
+const ACC = [255, 106, 61];
 
 // the render with its green foot tips turned to the printed orange (as the first screen does)
 function recolor(img) {
@@ -60,7 +70,7 @@ function mount(host) {
   const ctx = canvas.getContext('2d');
   const dcan = document.createElement('canvas'), dctx = dcan.getContext('2d');
   const glow = document.createElement('canvas'), gctx = glow.getContext('2d');
-  let pic = null, picSrc = '', W = 0, H = 0, dpr = 1, dpx = 3, dw = 1, dh = 1, dLum, dCls, dimg, base, streak, key = '';
+  let codeRows = [], codeLh = 18, pic = null, picSrc = '', W = 0, H = 0, dpr = 1, dpx = 3, dw = 1, dh = 1, dLum, dCls, dimg, key = '';
   let ready = false, visible = false, raf = 0, last = 0, t0 = 0;
   const pointer = { x: -1e4, y: -1e4, on: false }, sp = { x: -1e4, y: -1e4, a: 0 };
 
@@ -72,16 +82,7 @@ function mount(host) {
     key = k; W = nW; H = nH; dpr = nD;
     const PW = Math.round(W * dpr), PH = Math.round(H * dpr);
     canvas.width = PW; canvas.height = PH;
-    // the soft, dim copy under everything
     if (!pic || picSrc !== img.currentSrc) { pic = recolor(img); picSrc = img.currentSrc; }
-    base = blurred(pic, PW, PH, 5, cover(PW, PH));
-    const bg = base.getContext('2d'); bg.globalCompositeOperation = 'source-atop'; bg.fillStyle = 'rgba(8,8,10,.5)'; bg.fillRect(0, 0, PW, PH);
-    // colour streaks: squeezed hard sideways, stretched back
-    const sq = document.createElement('canvas'), sqx = sq.getContext('2d');
-    sq.width = Math.max(2, Math.round(PW / 60)); sq.height = Math.max(2, Math.round(PH / 7));
-    sqx.filter = 'saturate(2.2) brightness(1.2)'; { const [x, y, w, h] = cover(sq.width, sq.height); sqx.drawImage(pic, x, y, w, h); }
-    streak = document.createElement('canvas'); streak.width = PW; streak.height = PH;
-    const sg = streak.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(sq, 0, 0, PW, PH);
     // the dither: each cell's colour class and brightness, sampled once
     dpx = W < 640 ? 2.5 : 3;
     dw = Math.ceil(W / dpx); dh = Math.ceil(H / dpx); dcan.width = dw; dcan.height = dh;
@@ -97,6 +98,19 @@ function mount(host) {
       dCls[i] = best;
     }
     dimg = dctx.createImageData(dw, dh);
+    // the code rows: one strip per row, the line repeated past the box; one row in five in the accent
+    const cfs = W < 640 ? 10 : 12, cfont = `400 ${cfs * dpr}px "Geist Mono", ui-monospace, Menlo, Consolas, monospace`;
+    codeLh = Math.round(cfs * 1.75);
+    const mc = document.createElement('canvas').getContext('2d'); mc.font = cfont;
+    const cadv = mc.measureText('0').width;
+    codeRows = [];
+    for (let i = 0; i < Math.ceil(H / codeLh) + 1; i++) {
+      const line = CODE[(i * 5 + 2) % CODE.length] + '     ', period = line.length * cadv / dpr, reps = Math.ceil((W + period) / period) + 1;
+      const s = document.createElement('canvas'); s.width = Math.ceil(period * reps * dpr); s.height = Math.ceil(codeLh * dpr);
+      const sx = s.getContext('2d'); sx.font = cfont; sx.textBaseline = 'middle';
+      sx.fillStyle = i % 5 === 3 ? `rgb(${ACC})` : '#b9bec8'; sx.fillText(line.repeat(reps), 0, s.height / 2);
+      codeRows.push({ s, period, speed: (10 + ((i * 29) % 25)) * (i % 4 === 1 ? -1 : 1) });
+    }
     glow.width = Math.max(1, Math.round(PW / 5)); glow.height = Math.max(1, Math.round(PH / 5)); gctx.imageSmoothingQuality = 'high';
     return true;
   }
@@ -106,7 +120,14 @@ function mount(host) {
     sp.x += (pointer.x - sp.x) * 0.2; sp.y += (pointer.y - sp.y) * 0.2; sp.a += ((pointer.on ? 1 : 0) - sp.a) * 0.12;
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, PW, PH);
-    ctx.globalAlpha = .55; ctx.drawImage(base, 0, 0);
+    // the code, faint, flowing sideways behind the picture
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.13;
+    for (let i = 0; i < codeRows.length; i++) {
+      const row = codeRows[i];
+      let o = (ts * row.speed) % row.period; if (o < 0) o += row.period;
+      ctx.drawImage(row.s, -o * dpr, i * codeLh * dpr);
+    }
+    ctx.globalCompositeOperation = 'source-over';
     // the dithered render: a slow diagonal wave of light, the pointer lifting what is under it
     const d = dimg.data, pxs = sp.x / dpx, pys = sp.y / dpx, prr = (W < 640 ? 70 : 110) / dpx;
     for (let y = 0, i = 0; y < dh; y++) {
@@ -129,10 +150,7 @@ function mount(host) {
     ctx.imageSmoothingEnabled = true;
     // a glow: the dither shrunk and laid back over itself
     gctx.clearRect(0, 0, glow.width, glow.height); gctx.drawImage(dcan, 0, 0, glow.width, glow.height);
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .3; ctx.drawImage(glow, 0, 0, PW, PH);
-    // colour streaks, breathing and drifting sideways
-    ctx.globalAlpha = 0.09 + 0.05 * Math.sin(t / 2300);
-    ctx.drawImage(streak, Math.sin(t / 5200) * PW * 0.025 - PW * 0.04, 0, PW * 1.08, PH);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .18; ctx.drawImage(glow, 0, 0, PW, PH);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
 
@@ -157,8 +175,9 @@ function mount(host) {
   document.addEventListener('visibilitychange', sync);
   let rz = 0;
   new ResizeObserver(() => { if (!ready) return; clearTimeout(rz); rz = setTimeout(() => { if (layout() && reduced) frame(2600); }, 150); }).observe(host);
-  img.addEventListener('load', () => { if (ready) { key = ''; layout(); if (reduced) frame(2600); } else start(); });
-  if (img.complete && img.naturalWidth) start();
+  img.addEventListener('load', () => { if (ready) { key = ''; layout(); if (reduced) frame(2600); } else go(); });
+  const go = () => (document.fonts ? document.fonts.load('400 12px "Geist Mono"').catch(() => {}) : Promise.resolve()).then(start);
+  if (img.complete && img.naturalWidth) go();
 }
 
 document.querySelectorAll('[data-dither]').forEach(mount);
