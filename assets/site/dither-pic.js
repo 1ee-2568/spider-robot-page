@@ -21,10 +21,10 @@ const DCOL = [
   { hue: [70, 72, 78], deep: [34, 36, 40], lit: [120, 124, 132] },      // the dark board
 ];
 
-function blurred(src, PW, PH, n) {
+function blurred(src, PW, PH, n, [x, y, w, h]) {
   let c = document.createElement('canvas');
   c.width = Math.max(1, PW >> 1); c.height = Math.max(1, PH >> 1);
-  let g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+  let g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, x / 2, y / 2, w / 2, h / 2);
   for (let i = 1; i < n; i++) { const d = document.createElement('canvas'); d.width = Math.max(1, c.width >> 1); d.height = Math.max(1, c.height >> 1); const dg = d.getContext('2d'); dg.imageSmoothingQuality = 'high'; dg.drawImage(c, 0, 0, d.width, d.height); c = d; }
   const o = document.createElement('canvas'); o.width = PW; o.height = PH;
   const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, 0, 0, PW, PH);
@@ -46,6 +46,14 @@ function recolor(img) {
 
 function mount(host) {
   const img = host.querySelector('img');
+  // the framing: data-zoom crops in (1 = the whole render, covering the box), data-focus is the point of the
+  // render (0..1, 0..1) kept at the box's data-at point, so the picture can run off the box's edges
+  const num = (s, d) => (s ? s.split(',').map(Number) : d);
+  const cover = (w, h) => {
+    const z = +(host.dataset.zoom || 1), [fx, fy] = num(host.dataset.focus, [.5, .5]), [ax, ay] = num(host.dataset.at, [.5, .5]);
+    const s = Math.max(w / img.naturalWidth, h / img.naturalHeight) * z, dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    return [w * ax - dw * fx, h * ay - dh * fy, dw, dh];
+  };
   const canvas = document.createElement('canvas');
   canvas.className = 'dither__canvas'; canvas.setAttribute('aria-hidden', 'true');
   img.after(canvas);
@@ -66,19 +74,19 @@ function mount(host) {
     canvas.width = PW; canvas.height = PH;
     // the soft, dim copy under everything
     if (!pic || picSrc !== img.currentSrc) { pic = recolor(img); picSrc = img.currentSrc; }
-    base = blurred(pic, PW, PH, 5);
+    base = blurred(pic, PW, PH, 5, cover(PW, PH));
     const bg = base.getContext('2d'); bg.globalCompositeOperation = 'source-atop'; bg.fillStyle = 'rgba(8,8,10,.5)'; bg.fillRect(0, 0, PW, PH);
     // colour streaks: squeezed hard sideways, stretched back
     const sq = document.createElement('canvas'), sqx = sq.getContext('2d');
     sq.width = Math.max(2, Math.round(PW / 60)); sq.height = Math.max(2, Math.round(PH / 7));
-    sqx.filter = 'saturate(2.2) brightness(1.2)'; sqx.drawImage(pic, 0, 0, sq.width, sq.height);
+    sqx.filter = 'saturate(2.2) brightness(1.2)'; { const [x, y, w, h] = cover(sq.width, sq.height); sqx.drawImage(pic, x, y, w, h); }
     streak = document.createElement('canvas'); streak.width = PW; streak.height = PH;
     const sg = streak.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(sq, 0, 0, PW, PH);
     // the dither: each cell's colour class and brightness, sampled once
     dpx = W < 640 ? 2.5 : 3;
     dw = Math.ceil(W / dpx); dh = Math.ceil(H / dpx); dcan.width = dw; dcan.height = dh;
     const ds = document.createElement('canvas'); ds.width = dw; ds.height = dh;
-    const dsx = ds.getContext('2d', { willReadFrequently: true }); dsx.drawImage(pic, 0, 0, dw, dh);
+    const dsx = ds.getContext('2d', { willReadFrequently: true }); { const [x, y, w, h] = cover(dw, dh); dsx.drawImage(pic, x, y, w, h); }
     const px = dsx.getImageData(0, 0, dw, dh).data;
     dLum = new Float32Array(dw * dh); dCls = new Uint8Array(dw * dh);
     for (let i = 0; i < dw * dh; i++) {
