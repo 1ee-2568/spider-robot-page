@@ -681,9 +681,14 @@ main > #sim.sim-cta { height: auto; min-height: 0; }
 .sim-cta__pic { display: block; border-radius: calc(var(--r-lg) - 6px); }
 .sim-cta__pic img { transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
 .sim-cta__btn .m-arrow { transition: transform .25s ease; }
+/* the dithered picture (dither-pic.js): a canvas over the render, which stays without script */
+[data-dither] { position: relative; isolation: isolate; }
+[data-dither] .dither__canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+[data-dither].is-live img { opacity: 0; }
+[data-dither] .sim-iso__com, [data-dither] .sim-iso__drop { z-index: 1; }
+.sim-cta__pic.sim-iso { background: #0b0b0c; }
 @media (hover: hover) and (pointer: fine) {
   .sim-cta__card:hover { border-color: color-mix(in oklab, var(--p-ink) 32%, transparent); }
-  .sim-cta__card:hover .sim-cta__pic img { transform: scale(1.03); }
   .sim-cta__card:hover .m-arrow { transform: translateX(3px); }
 }
 .sim-cta__card:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 4px; }
