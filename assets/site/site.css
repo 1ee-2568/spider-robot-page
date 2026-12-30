@@ -679,9 +679,11 @@ main > #sim.sim-cta { height: auto; min-height: 0; }
 .sim-cta__stat + .sim-cta__stat { padding-left: 20px; border-left: 1px solid var(--line); }
 .sim-cta__stat b { font: 500 clamp(24px, 2vw, 30px)/1 var(--font-display); letter-spacing: -.02em; color: var(--p-ink); font-variant-numeric: tabular-nums; }
 .sim-cta__stat small { font-size: .5em; margin-left: 3px; color: var(--p-muted); letter-spacing: 0; }
-/* the picture: pattern only, a close-up that runs off the card's right and bottom edges and fades in from the left */
-.sim-cta__pic { position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; width: 50%; display: block;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 34%); mask-image: linear-gradient(to right, transparent, #000 34%); }
+/* the picture: pattern only, a close-up that runs off the card's edges, cut from the words by a slanted line;
+   the firmware's code flows over the whole card behind both (dither-pic.js, data-code-host) */
+.sim-cta__pic { position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; width: 62%; display: block;
+  clip-path: polygon(30% 0, 100% 0, 100% 100%, 8% 100%); }
+.sim-cta__card > .dither__code { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .sim-cta__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 42%; }
 .sim-cta__btn .m-arrow { transition: transform .25s ease; }
 /* the dithered picture (dither-pic.js): a canvas over the render, which stays without script */
@@ -695,8 +697,8 @@ main > #sim.sim-cta { height: auto; min-height: 0; }
 /* a phone: the close-up as a band across the top, fading into the words below */
 @media (max-width: 1023px) {
   .sim-cta__card { min-height: 0; padding-top: 0; }
-  .sim-cta__pic { order: -1; position: relative; inset: auto; width: auto; height: clamp(240px, 58vw, 380px); margin: 0 calc(-1 * clamp(24px, 3.4vw, 56px)) -24px;
-    -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
+  .sim-cta__pic { order: -1; position: relative; inset: auto; width: auto; height: clamp(240px, 58vw, 380px); margin: 0 calc(-1 * clamp(24px, 3.4vw, 56px)) 4px;
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 0 100%); }
   .sim-cta__text { max-width: none; }
 }
 @media (max-width: 639px) { .sim-cta__stats { width: 100%; } .sim-cta__stat { flex: 1; padding-right: 8px; white-space: normal; font-size: 12px; } .sim-cta__stat + .sim-cta__stat { padding-left: 10px; } }

@@ -2,7 +2,7 @@
   dither-pic.js: a render drawn the way the robot page's first screen draws its leg, without the character
   grid and without the soft copy or the colour streaks: the render ordered-dithered (8x8 Bayer) in the
   robot's own colours, a slow diagonal wave of light over it, a faint glow, and behind it the firmware's
-  lines flowing sideways as behind the first screen; the pointer lifts what is under it. One canvas over
+  lines flowing sideways as behind the first screen (over the whole of data-code-host when it is set); the pointer lifts what is under it. One canvas over
   the <img> of each [data-dither]; ~30 fps while on screen, one still frame under reduced motion. The <img>
   stays as the picture without script.
 */
@@ -68,6 +68,11 @@ function mount(host) {
   canvas.className = 'dither__canvas'; canvas.setAttribute('aria-hidden', 'true');
   img.after(canvas);
   const ctx = canvas.getContext('2d');
+  const field = (host.dataset.codeHost && host.closest(host.dataset.codeHost)) || host;
+  const ccan = field === host ? canvas : document.createElement('canvas');
+  if (ccan !== canvas) { ccan.className = 'dither__code'; ccan.setAttribute('aria-hidden', 'true'); field.prepend(ccan); }
+  const cctx = ccan.getContext('2d');
+  let CW = 1, CH = 1;
   const dcan = document.createElement('canvas'), dctx = dcan.getContext('2d');
   const glow = document.createElement('canvas'), gctx = glow.getContext('2d');
   let codeRows = [], codeLh = 18, pic = null, picSrc = '', W = 0, H = 0, dpr = 1, dpx = 3, dw = 1, dh = 1, dLum, dCls, dimg, key = '';
@@ -75,11 +80,12 @@ function mount(host) {
   const pointer = { x: -1e4, y: -1e4, on: false }, sp = { x: -1e4, y: -1e4, a: 0 };
 
   function layout() {
-    const r = host.getBoundingClientRect();
+    const r = host.getBoundingClientRect(), fr = field.getBoundingClientRect();
     const nW = Math.max(1, Math.round(r.width)), nH = Math.max(1, Math.round(r.height)), nD = Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1);
-    const k = `${nW}x${nH}@${nD}|${img.currentSrc}`;
+    const k = `${nW}x${nH}@${nD}|${Math.round(fr.width)}x${Math.round(fr.height)}|${img.currentSrc}`;
     if (k === key) return false;
-    key = k; W = nW; H = nH; dpr = nD;
+    key = k; W = nW; H = nH; dpr = nD; CW = Math.max(1, Math.round(fr.width)); CH = Math.max(1, Math.round(fr.height));
+    if (ccan !== canvas) { ccan.width = Math.round(CW * dpr); ccan.height = Math.round(CH * dpr); }
     const PW = Math.round(W * dpr), PH = Math.round(H * dpr);
     canvas.width = PW; canvas.height = PH;
     if (!pic || picSrc !== img.currentSrc) { pic = recolor(img); picSrc = img.currentSrc; }
@@ -104,8 +110,8 @@ function mount(host) {
     const mc = document.createElement('canvas').getContext('2d'); mc.font = cfont;
     const cadv = mc.measureText('0').width;
     codeRows = [];
-    for (let i = 0; i < Math.ceil(H / codeLh) + 1; i++) {
-      const line = CODE[(i * 5 + 2) % CODE.length] + '     ', period = line.length * cadv / dpr, reps = Math.ceil((W + period) / period) + 1;
+    for (let i = 0; i < Math.ceil(CH / codeLh) + 1; i++) {
+      const line = CODE[(i * 5 + 2) % CODE.length] + '     ', period = line.length * cadv / dpr, reps = Math.ceil((CW + period) / period) + 1;
       const s = document.createElement('canvas'); s.width = Math.ceil(period * reps * dpr); s.height = Math.ceil(codeLh * dpr);
       const sx = s.getContext('2d'); sx.font = cfont; sx.textBaseline = 'middle';
       sx.fillStyle = i % 5 === 3 ? `rgb(${ACC})` : '#b9bec8'; sx.fillText(line.repeat(reps), 0, s.height / 2);
@@ -120,14 +126,15 @@ function mount(host) {
     sp.x += (pointer.x - sp.x) * 0.2; sp.y += (pointer.y - sp.y) * 0.2; sp.a += ((pointer.on ? 1 : 0) - sp.a) * 0.12;
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, PW, PH);
-    // the code, faint, flowing sideways behind the picture
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.13;
+    // the code, faint, flowing sideways over the whole field (the card), under the words and the picture
+    if (ccan !== canvas) cctx.clearRect(0, 0, ccan.width, ccan.height);
+    cctx.globalCompositeOperation = 'lighter'; cctx.globalAlpha = 0.12;
     for (let i = 0; i < codeRows.length; i++) {
       const row = codeRows[i];
       let o = (ts * row.speed) % row.period; if (o < 0) o += row.period;
-      ctx.drawImage(row.s, -o * dpr, i * codeLh * dpr);
+      cctx.drawImage(row.s, -o * dpr, i * codeLh * dpr);
     }
-    ctx.globalCompositeOperation = 'source-over';
+    cctx.globalCompositeOperation = 'source-over'; cctx.globalAlpha = 1;
     // the dithered render: a slow diagonal wave of light, the pointer lifting what is under it
     const d = dimg.data, pxs = sp.x / dpx, pys = sp.y / dpx, prr = (W < 640 ? 70 : 110) / dpx;
     for (let y = 0, i = 0; y < dh; y++) {
@@ -171,12 +178,14 @@ function mount(host) {
     zone.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const r = host.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; if (!pointer.on && sp.a < .02) { sp.x = pointer.x; sp.y = pointer.y; } pointer.on = true; });
     zone.addEventListener('pointerleave', () => { pointer.on = false; });
   }
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(host);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(field);
   document.addEventListener('visibilitychange', sync);
   let rz = 0;
-  new ResizeObserver(() => { if (!ready) return; clearTimeout(rz); rz = setTimeout(() => { if (layout() && reduced) frame(2600); }, 150); }).observe(host);
+  const ro = new ResizeObserver(() => { if (!ready) return; clearTimeout(rz); rz = setTimeout(() => { if (layout() && reduced) frame(2600); }, 150); });
+  ro.observe(host); if (field !== host) ro.observe(field);
   img.addEventListener('load', () => { if (ready) { key = ''; layout(); if (reduced) frame(2600); } else go(); });
-  const go = () => (document.fonts ? document.fonts.load('400 12px "Geist Mono"').catch(() => {}) : Promise.resolve()).then(start);
+  // the code is drawn in Geist Mono: wait for it, but never more than 0.8 s (a slow font must not hold the picture back)
+  const go = () => Promise.race([document.fonts ? document.fonts.load('400 12px "Geist Mono"').catch(() => {}) : null, new Promise(r => setTimeout(r, 800))]).then(start);
   if (img.complete && img.naturalWidth) go();
 }
 
