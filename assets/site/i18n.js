@@ -70,8 +70,16 @@
     wPow: 'Two 18650 cells in series (7.4 V), stepped down to 5 V by the Mini560, power the servos, the ESP32 and the MPU6050. All grounds are joined.',
     wImu: 'The MPU6050 (GY-521) measures tilt and acceleration; AD0 to ground sets address 0x68; XDA, XCL and INT stay open.',
     wWire: 'SG90 lead colours', wBrown: 'brown = GND', wRed: 'red = V+', wOrange: 'orange = signal',
+    simCtaT: 'Simulation<span class="muted">balance, gait and tilt</span>',
+    simCtaS1: 'CoM behind the hips', simCtaS2: 'CoM margin with a foot up', simCtaS3: 'Worst tilt, new gait',
+    navLog: 'Logs', logK: 'On the robot', logH: 'Walk logs: the robot next to the simulation',
+    logLib: 'Logs on this site', logEmpty: 'No logs from the robot yet. Download the CSV after a walk and put it in sim/logs/; it shows here.',
+    logDrop: 'Drop a CSV here, or click to choose one', logDropS: 'walk_date_time.csv · read in your browser, sent nowhere',
+    logHow1: 'After a walk, on the robot’s page: Settings → Download CSV, or open 192.168.4.1/log.csv. The log lives in memory and is lost at power-off, so download it first.',
+    logHow2: 'Put walk_date_time.csv into the site’s sim/logs/ folder.',
+    logHow3: 'Run python tools/sim/add_logs.py to update the list, then deploy.',
     simCtaK: 'Simulation', simCtaH: 'Balance, gait and tilt',
-    simCtaP: 'The centre of mass worked out on a 393 g model, a gait that shifts its weight before each step, and how far four walks tilt.',
+    simCtaP: 'The centre of mass worked out on a 393 g model, a gait that shifts its weight before each step, and how far four walks tilt; the robot’s own walk logs are there too.',
     simCta: 'See the simulation',
     simBack: '← Back to Spider Robot', simLede: 'Simulated; not yet measured on the robot.',
     navCom: 'Balance', navGait: 'Gait', navRes: 'Results', navCtl: 'PID and RL',
@@ -142,7 +150,7 @@
   const PAGE = window.I18N_PAGE || {};
   Object.assign(EN, PAGE.en || {});
   const ZH_EXTRA = { pause: '暫停動畫', play: '播放動畫', submenu: '展開材料選單', loading: '模型載入中', loaded: '正在顯示：', failed: '模型沒有載入成功，請再試一次。' };
-  const HTML_KEYS = new Set(['modelH', 'demoH', 'partsH', 'wiringH', 'simH', ...(PAGE.html || [])]);
+  const HTML_KEYS = new Set(['modelH', 'demoH', 'partsH', 'wiringH', 'simH', 'simCtaT', ...(PAGE.html || [])]);
 
   const html = document.documentElement;
   const ZH = { title: document.title, desc: '' };

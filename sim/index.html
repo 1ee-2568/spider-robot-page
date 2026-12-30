@@ -40,7 +40,7 @@
 </style>
 <link rel="stylesheet" href="../assets/ui/base.css">
 <link rel="stylesheet" href="../assets/diagrams/diagram.css">
-<link rel="stylesheet" href="../assets/site/site.css?v=20261229e">
+<link rel="stylesheet" href="../assets/site/site.css?v=20261230a">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="../assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -58,6 +58,7 @@
       <div class="nav__item"><a class="nav__link" href="#gait" data-i18n="navGait">步態</a></div>
       <div class="nav__item"><a class="nav__link" href="#results" data-i18n="navRes">結果</a></div>
       <div class="nav__item"><a class="nav__link" href="#control" data-i18n="navCtl">PID 與 RL</a></div>
+      <div class="nav__item"><a class="nav__link" href="#logs" data-i18n="navLog">紀錄</a></div>
     </nav>
     <a class="nav__logo" href="../"><span class="mark" data-mark="ring" aria-hidden="true"></span>Spider Robot</a>
     <div class="nav__actions">
@@ -175,6 +176,33 @@
           <p class="sim-note" data-i18n="simRlN">每次練習隨機換重量、重心、摩擦、舵機延遲、安裝誤差和坡度，相當於連續走 33 小時。ESP32 只執行學好的網路，不在機器人上繼續學。</p>
         </article>
       </div>
+
+      <div class="sim-text sim-text--head" id="logs">
+        <p class="sim-kicker" data-i18n="logK">實機紀錄</p>
+        <h3 class="sim-h3" data-i18n="logH">走路紀錄：實機和模擬對照</h3>
+      </div>
+      <div class="lg" data-logs>
+        <div class="lg-in">
+          <div class="lg-lib">
+            <p class="lg-label" data-i18n="logLib">已放上的紀錄</p>
+            <ul class="lg-list" data-log-list hidden></ul>
+            <p class="lg-empty" data-log-empty data-i18n="logEmpty">還沒有放上實機紀錄。走完一段後下載 CSV，放進 sim/logs/，就會出現在這裡。</p>
+          </div>
+          <label class="lg-drop" data-log-drop>
+            <input type="file" accept=".csv,text/csv" class="lg-file" data-log-file>
+            <svg class="lg-drop__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="lg-drop__t" data-i18n="logDrop">拖曳 CSV 到這裡，或點一下選擇檔案</span>
+            <span class="lg-drop__s" data-i18n="logDropS">walk_日期_時間.csv · 只在你的瀏覽器裡讀取，不會上傳</span>
+          </label>
+        </div>
+        <p class="lg-msg" data-log-msg role="status" aria-live="polite"></p>
+        <div class="lg-out" data-log-out hidden></div>
+        <ol class="lg-how">
+          <li data-i18n="logHow1">走完後在機器人的網頁按「設定 → 下載 CSV」，或打開 192.168.4.1/log.csv。紀錄存在記憶體裡，斷電就會消失，要先下載。</li>
+          <li data-i18n="logHow2">把 walk_日期_時間.csv 放進網站的 sim/logs/ 資料夾。</li>
+          <li data-i18n="logHow3">執行 python tools/sim/add_logs.py 更新清單，再部署。</li>
+        </ol>
+      </div>
     </div>
   </section>
 </main>
@@ -189,7 +217,7 @@
         </div>
         <div class="span-2 footer__col"><h3 data-i18n="navCom">重心</h3><ul><li><a href="#com" data-i18n="fCom">位置與誤差</a></li></ul></div>
         <div class="span-2 footer__col"><h3 data-i18n="navGait">步態</h3><ul><li><a href="#gait" data-i18n="fGait">先移重心再抬腳</a></li></ul></div>
-        <div class="span-2 footer__col"><h3 data-i18n="navRes">結果</h3><ul><li><a href="#results" data-i18n="fRes">四種走法</a></li><li><a href="#control">PID / RL</a></li></ul></div>
+        <div class="span-2 footer__col"><h3 data-i18n="navRes">結果</h3><ul><li><a href="#results" data-i18n="fRes">四種走法</a></li><li><a href="#control">PID / RL</a></li><li><a href="#logs" data-i18n="navLog">紀錄</a></li></ul></div>
         <div class="span-2 footer__col"><h3 data-i18n="fBack">機器人</h3><ul><li><a href="../">Spider Robot</a></li></ul></div>
       </div>
       <div class="footer__legal">
@@ -221,11 +249,12 @@
 <script>window.I18N_PAGE = { en: { title: 'Spider Robot simulation: balance, gait and tilt',
   desc: 'Simulated results for Spider Robot: where the 393 g model keeps its centre of mass, a gait that shifts its weight before each step, and how far four walks tilt.' } };</script>
 <script src="../assets/site/scroll-keep.js?v=20261215h"></script>
-<script src="../assets/site/i18n.js?v=20261229e"></script>
+<script src="../assets/site/i18n.js?v=20261230a"></script>
 <script type="module" src="../assets/system.js"></script>
 <script type="module" src="../assets/motion/motion.js"></script>
 <script type="module" src="../assets/layout/layout.js"></script>
 <script type="module" src="../assets/site/sim.js?v=20261229e"></script>
+<script type="module" src="../assets/site/logs.js?v=20261230a"></script>
 <script type="module" src="../assets/site/side-panel.js?v=20261215g"></script>
 </body>
 </html>
